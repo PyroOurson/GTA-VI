@@ -1,0 +1,19 @@
+{
+  "upstream": "https://github.com/skuza-oss/vodka",
+  "version": "v0.8.1",
+  "tagObject": "39e83c87ce9a87733ee623c30b7454a2bbcf629a",
+  "commit": "da4549a766325faecbd58d7c0b830b1614d2b44b",
+  "sourceArchiveUrl": "https://codeload.github.com/skuza-oss/vodka/zip/da4549a766325faecbd58d7c0b830b1614d2b44b",
+  "sourceArchiveSha256": "f4f2f90d33c7e2c303ed93ba57c99c3183fd51464a750913fdf106cfb69d112f",
+  "sourceFiles": 1399,
+  "sourceBytes": 89406764,
+  "verifiedGitBlobMatches": 1399,
+  "gitSubmodules": [],
+  "gitLfsPointers": [],
+  "checkedAt": "2026-12-21",
+  "sourceArchivePath": "third_party/vodka-v0.8.1-source.zip",
+  "sourceArchiveBytes": 22702956,
+  "archiveRoot": "vodka-da4549a766325faecbd58d7c0b830b1614d2b44b/",
+  "licensePath": "third_party/VODKA-LICENSE.txt",
+  "sourceLicense": "GPL-3.0-or-later"
+}
