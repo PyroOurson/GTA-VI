@@ -13,10 +13,22 @@ The offline checks below passed. They verify specific setup-tool behaviours and 
 | Python repository checks | **10 passed, 0 failed** | The source package contains the expected documentation, licensing and pinned bundle, a matching upstream source tree, and no prohibited security-weakening operations in the original setup scripts. |
 | Vendored VODKA source | **1,399 files verified** | Every file matches the upstream Git blob at commit `da4549a766325faecbd58d7c0b830b1614d2b44b`. No tracked files, submodules or LFS content are missing. |
 | Pinned VODKA archive inspection | **198 entries accepted** | The actual archive fits the toolkit's extraction policy and expected flat directory layout. No archive program was executed. |
-| Windows PowerShell 5.1 execution | **Not performed in this environment** | A manual GitHub Actions workflow is provided for a Windows run. Its presence is not evidence that it has run. |
+| Windows PowerShell 5.1 regression suite | **76 passed, 0 failed** | The original setup and synthetic fixture checks passed on a GitHub-hosted Windows Server 2025 runner. |
+| PowerShell 7 on Windows regression suite | **76 passed, 0 failed** | The same original setup and synthetic fixture checks passed under PowerShell 7 on the Windows runner. |
+| Python checks on Windows | **10 passed, 0 failed** | The uploaded repository, both pinned archives, notices and documentation passed the packaging checks on Windows. |
 | Windows installation and gameplay | **Not performed** | No claim of a successful game launch, frame rate or end-to-end compatibility is made. |
 
 ## How the offline tests were run
+
+### Published Windows validation
+
+[GitHub Actions run 50787844955](https://github.com/PyroOurson/GTA-VI/actions/runs/50787844955) completed successfully on 21 December 2026. It tested commit `d13132f1e6db983c950489ad0ea66596a0854c2e` on **Windows Server 2025, build 10.0.26100**. All 10 Python checks passed, followed by 76 PowerShell checks under Windows PowerShell 5.1 and another 76 under PowerShell 7. Subsequent documentation updates do not change the tested implementation.
+
+The first Windows packaging run identified Git newline conversion in the separately supplied upstream GPL text. The repository now marks the upstream license and checksum document as byte-preserved, alongside its binary archives. The successful run above includes that fix.
+
+These are source and fixture tests. They do not execute VODKA, install its additional runtimes, open its GUI, or run a game. Windows 10/11 interactive installation and gameplay remain separate, unverified steps.
+
+### Local Linux validation
 
 The local test environment was Debian Linux with **PowerShell 7.7.1** and Python 3. The Microsoft PowerShell runtime came from its [official release](https://github.com/PowerShell/PowerShell/releases/tag/v7.7.1). Its archive size and SHA-256 were checked against the release metadata and published checksum file before it was extracted.
 
