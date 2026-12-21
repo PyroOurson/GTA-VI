@@ -79,7 +79,8 @@ lists the completed checks and remaining runtime testing.
 ## What remains external
 
 The source ZIP and portable ZIP contain the VODKA compatibility layer. Setup
-uses a complete, compatible game folder supplied by the user.
+uses a complete, compatible game folder prepared by automatic download or
+selected from an existing local installation.
 
 Microsoft and GPU-vendor runtime components are separate downloads, installed
 by the upstream dependency helper or launcher under their own terms. This

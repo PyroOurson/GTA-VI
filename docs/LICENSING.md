@@ -14,6 +14,7 @@ To apply MIT to work you have the right to license, include the license text and
 | --- | --- |
 | Original scripts and documentation in this repository | This repository's MIT license |
 | Included VODKA code in `third_party/vodka-v0.8.1-source.zip` and the release under `bundled/` | VODKA's GPL-3.0-or-later declaration and preserved component notices |
+| aria2 client downloaded directly during setup | GPL-2.0-or-later and its preserved component notices |
 | Microsoft, NVIDIA, SDL and other runtime components | Their respective publisher licenses |
 | GTA VI executable, data, artwork, music and other assets | The relevant proprietary rights and user terms |
 | Project and product names and logos | Their respective trademark rights |
@@ -30,9 +31,15 @@ The GPL's source and notice requirements apply when distributing its binaries. T
 
 Retain the notices supplied with optional components installed by upstream helpers and follow their terms.
 
-## Game files are user-supplied
+## Packaged inputs and game data
 
-Users provide a complete local game folder they are entitled to use. The repository supplies the setup tools and VODKA packages; game content is not bundled.
+The full Windows release includes the game executable and torrent descriptor supplied by the project owner. `config/game-inputs.json` records their sizes and fingerprints. The approximately 223.88 GB data payload is downloaded separately into the user's managed game folder. The source repository keeps these game inputs outside Git.
+
+The MIT license applies to the original setup code and documentation. It grants no license to the game executable, downloaded data or other proprietary game content. Those materials retain their applicable rights and user terms.
+
+## Automatically downloaded client
+
+Setup retrieves aria2 directly from its upstream release and preserves the complete package, license and component notices in the local installation. Its client binary is not redistributed inside this project's source or release archive. See [DOWNLOADER.md](DOWNLOADER.md) for the exact package and matching source references.
 
 ## Product names
 
