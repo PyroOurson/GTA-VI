@@ -406,12 +406,14 @@ function Get-GtaViConfiguration {
 function Save-GtaViConfiguration {
     param($Configuration)
     $root = Get-GtaViStateRoot
+    Assert-GtaViNoReparsePath $root
     [void][IO.Directory]::CreateDirectory($root)
     $path = Join-Path $root 'settings.json'
+    Assert-GtaViNoReparsePath $path
     $temporary = Join-Path $root ('.settings-' + [Guid]::NewGuid().ToString('N') + '.json')
     try {
         $Configuration | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $temporary -Encoding UTF8
-        if (Test-Path -LiteralPath $path) { [IO.File]::Replace($temporary,$path,$null) }
+        if (Test-Path -LiteralPath $path) { [IO.File]::Replace($temporary,$path,[NullString]::Value) }
         else { [IO.File]::Move($temporary,$path) }
     }
     finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force } }
@@ -455,6 +457,238 @@ function Invoke-GtaViProcess {
     }
 }
 
+function Assert-GtaViNoReparsePath {
+    param([Parameter(Mandatory)][string]$Path)
+    $current = Get-GtaViFullPath $Path
+    while ($current) {
+        if (Test-Path -LiteralPath $current) {
+            $item = Get-Item -LiteralPath $current -Force
+            if (($item.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) {
+                throw 'Choose a normal local folder without symbolic links or junctions.'
+            }
+        }
+        $next = [IO.Path]::GetDirectoryName($current.TrimEnd([IO.Path]::DirectorySeparatorChar))
+        if ($next -eq $current) { break }
+        $current = $next
+    }
+}
+
+function Get-GtaViDownloaderManifest {
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    $manifest = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'config/downloader.json') -Raw | ConvertFrom-Json
+    if ($manifest.schemaVersion -ne 1 -or $manifest.project -cne 'aria2/aria2' -or $manifest.version -notmatch '^\d+\.\d+\.\d+$') {
+        throw 'Invalid downloader manifest.'
+    }
+    $folder = 'aria2-' + $manifest.version + '-win-64bit-build1'
+    $expectedUrl = 'https://github.com/aria2/aria2/releases/download/release-' + $manifest.version + '/' + $folder + '.zip'
+    if ($manifest.archive.url -cne $expectedUrl -or $manifest.executable.relativePath -cne ($folder + '/aria2c.exe') -or
+        $manifest.archive.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or $manifest.executable.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
+        [long]$manifest.archive.sizeBytes -le 0 -or [long]$manifest.archive.sizeBytes -gt 16777216 -or
+        [long]$manifest.executable.sizeBytes -le 0 -or [long]$manifest.executable.sizeBytes -gt 67108864) {
+        throw 'Downloader URL, layout, fingerprints or sizes are invalid.'
+    }
+    return $manifest
+}
+
+function Assert-GtaViDownloader {
+    param([Parameter(Mandatory)][string]$InstallRoot, [Parameter(Mandatory)]$Manifest)
+    Assert-GtaViNoReparsePath $InstallRoot
+    $package = Join-Path $InstallRoot '.gta-vi-downloader.zip'
+    $executable = Join-Path $InstallRoot $Manifest.executable.relativePath
+    Assert-GtaViNoReparsePath $package
+    Assert-GtaViNoReparsePath $executable
+    if (-not (Test-GtaViChecksum $package $Manifest.archive.sha256) -or
+        -not (Test-GtaViChecksum $executable $Manifest.executable.sha256)) {
+        throw 'The downloader files do not match the selected package. Keep existing game data and inspect the downloader installation.'
+    }
+    if ((Get-Item -LiteralPath $package -Force).Length -ne [long]$Manifest.archive.sizeBytes -or
+        (Get-Item -LiteralPath $executable -Force).Length -ne [long]$Manifest.executable.sizeBytes) {
+        throw 'The downloader package is incomplete.'
+    }
+    return $executable
+}
+
+function Install-GtaViDownloader {
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    $manifest = Get-GtaViDownloaderManifest $RepositoryRoot
+    $root = Join-Path (Get-GtaViStateRoot) ('downloaders/aria2-' + $manifest.version)
+    Assert-GtaViNoReparsePath $root
+    if (Test-Path -LiteralPath $root) { return Assert-GtaViDownloader $root $manifest }
+    $parent = [IO.Path]::GetDirectoryName($root)
+    [void][IO.Directory]::CreateDirectory($parent)
+    $work = Join-Path $parent ('.aria2-stage-' + [guid]::NewGuid().ToString('N'))
+    [void][IO.Directory]::CreateDirectory($work)
+    try {
+        $package = Join-Path $work 'package.zip'
+        Write-Host 'Preparing the portable downloader (approximately 2.5 MB)...'
+        Receive-GtaViPinnedFile -Uri $manifest.archive.url -Destination $package -ExpectedSha256 $manifest.archive.sha256 -ExpectedSize $manifest.archive.sizeBytes -MaximumSize 16777216
+        $expanded = Join-Path $work 'expanded'
+        Expand-GtaViArchive -ArchivePath $package -Destination $expanded
+        [IO.File]::Move($package, (Join-Path $expanded '.gta-vi-downloader.zip'))
+        [void](Assert-GtaViDownloader $expanded $manifest)
+        [IO.Directory]::Move($expanded, $root)
+    }
+    finally {
+        if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
+    }
+    return Assert-GtaViDownloader $root $manifest
+}
+
+function Get-GtaViInputManifest {
+    param([Parameter(Mandatory)][string]$RepositoryRoot)
+    $manifest = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'config/game-inputs.json') -Raw | ConvertFrom-Json
+    if ($manifest.schemaVersion -ne 1 -or [long]$manifest.downloadBytes -le 0 -or [long]$manifest.downloadBytes -gt 1099511627776 -or
+        [int]$manifest.fileCount -le 0 -or [int]$manifest.fileCount -gt 10000 -or
+        $manifest.torrent.relativePath -cne 'inputs/game-data.torrent' -or
+        $manifest.executable.relativePath -cne 'inputs/game_scarlett_master.exe') { throw 'Invalid input manifest.' }
+    foreach ($entry in @($manifest.torrent, $manifest.executable)) {
+        if ($entry.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or [long]$entry.sizeBytes -le 0 -or [long]$entry.sizeBytes -gt 268435456) {
+            throw 'Invalid input fingerprint or size.'
+        }
+    }
+    return $manifest
+}
+
+function Assert-GtaViInput {
+    param([Parameter(Mandatory)][string]$Path, [Parameter(Mandatory)]$Entry, [Parameter(Mandatory)][string]$Label)
+    Assert-GtaViNoReparsePath $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
+        throw "$Label is missing. Extract the full GTA_VI_Windows_Setup.zip release, or supply the original input file using its documented path option."
+    }
+    if ((Get-Item -LiteralPath $Path).Length -ne [long]$Entry.sizeBytes -or -not (Test-GtaViChecksum $Path $Entry.sha256)) {
+        throw "$Label differs from the recorded package. Setup stopped before executing it."
+    }
+}
+
+function Copy-GtaViGameExecutable {
+    param([string]$Source, [string]$GamePath, $Entry)
+    Assert-GtaViInput -Path $Source -Entry $Entry -Label 'Game executable'
+    $destination = Join-Path $GamePath 'game_scarlett_master.exe'
+    Assert-GtaViNoReparsePath $destination
+    if (Test-Path -LiteralPath $destination) {
+        if (-not (Test-GtaViChecksum $destination $Entry.sha256)) { throw 'A different game executable already exists in the destination. It has been left untouched.' }
+        return
+    }
+    [IO.File]::Copy((Get-GtaViFullPath $Source), $destination, $false)
+    Assert-GtaViInput -Path $destination -Entry $Entry -Label 'Copied game executable'
+}
+
+function Get-GtaViPendingDownload {
+    param($Inputs)
+    $path = Join-Path (Get-GtaViStateRoot) 'pending-download.json'
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    Assert-GtaViNoReparsePath $path
+    $pending = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+    if ($pending.schemaVersion -ne 1 -or $pending.torrentSha256 -cne $Inputs.torrent.sha256 -or
+        [string]::IsNullOrWhiteSpace($pending.downloadRoot) -or [string]::IsNullOrWhiteSpace($pending.torrentPath) -or
+        [string]::IsNullOrWhiteSpace($pending.executablePath)) { throw 'The pending download settings are invalid. Inspect pending-download.json in the local GTA-VI-Setup folder.' }
+    return $pending
+}
+
+function Save-GtaViPendingDownload {
+    param([string]$DownloadRoot, [string]$TorrentPath, [string]$ExecutablePath, [string]$TorrentSha256)
+    $root = Get-GtaViStateRoot
+    Assert-GtaViNoReparsePath $root
+    [void][IO.Directory]::CreateDirectory($root)
+    $path = Join-Path $root 'pending-download.json'
+    Assert-GtaViNoReparsePath $path
+    $temporary = Join-Path $root ('.pending-' + [guid]::NewGuid().ToString('N') + '.json')
+    try {
+        [pscustomobject]@{ schemaVersion=1; downloadRoot=(Get-GtaViFullPath $DownloadRoot); torrentPath=(Get-GtaViFullPath $TorrentPath); executablePath=(Get-GtaViFullPath $ExecutablePath); torrentSha256=$TorrentSha256 } |
+            ConvertTo-Json | Set-Content -LiteralPath $temporary -Encoding UTF8
+        if (Test-Path -LiteralPath $path) { [IO.File]::Replace($temporary,$path,[NullString]::Value) }
+        else { [IO.File]::Move($temporary,$path) }
+    }
+    finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force } }
+}
+
+function Invoke-GtaViAutomaticStart {
+    param([string]$RepositoryRoot, $Manifest, $Configuration, [string]$TorrentPath, [string]$ExecutablePath, [string]$DownloadRoot, [switch]$GamePathExplicit, [switch]$DryRun)
+    $inputs = Get-GtaViInputManifest $RepositoryRoot
+    $downloadRequested = -not [string]::IsNullOrWhiteSpace($DownloadRoot)
+    $pending = $null
+    if (-not $GamePathExplicit) { $pending = Get-GtaViPendingDownload -Inputs $inputs }
+    if ($pending) {
+        if (-not $DownloadRoot) { $DownloadRoot = [string]$pending.downloadRoot }
+        if (-not $TorrentPath) { $TorrentPath = [string]$pending.torrentPath }
+        if (-not $ExecutablePath) { $ExecutablePath = [string]$pending.executablePath }
+        $downloadRequested = $true
+    }
+    if (-not $TorrentPath) { $TorrentPath = Join-Path $RepositoryRoot $inputs.torrent.relativePath }
+    if (-not $ExecutablePath) { $ExecutablePath = Join-Path $RepositoryRoot $inputs.executable.relativePath }
+    if (-not $DownloadRoot) {
+        $DownloadRoot = Join-Path ([IO.Path]::GetDirectoryName((Get-GtaViFullPath $RepositoryRoot).TrimEnd([IO.Path]::DirectorySeparatorChar))) 'GTA-VI-Game'
+    }
+    $DownloadRoot = Get-GtaViFullPath $DownloadRoot
+    Assert-GtaViSeparatedPaths -GamePath $DownloadRoot -InstallRoot $Configuration.installRoot -RepositoryRoot $RepositoryRoot
+    if ($DryRun) {
+        [pscustomobject]@{
+            Action = 'Start'; DryRun = $true; GamePath = $Configuration.gamePath; DownloadRoot = $DownloadRoot
+            TorrentPath = Get-GtaViFullPath $TorrentPath; ExecutablePath = Get-GtaViFullPath $ExecutablePath
+            DownloadBytes = [long]$inputs.downloadBytes; UpstreamVersion = $Manifest.version
+            Stages = @('Use an existing complete configured game folder, or verify supplied inputs and download the data','Prepare VODKA and missing runtimes','Save configuration','Launch')
+            Effects = 'Plan only: no downloads, file writes, dependency execution or game launch.'
+        } | ConvertTo-Json -Depth 6
+        return
+    }
+    Assert-GtaViWindows
+    Write-Host "`nGTA VI | Automatic Setup`n"
+    $ready = $false
+    if ($Configuration.gamePath -and -not $downloadRequested) {
+        $existing = Test-GtaViGame -GamePath $Configuration.gamePath -RepositoryRoot $RepositoryRoot
+        $ready = $existing.Ready
+        if (-not $ready) {
+            $managedParent = [IO.Path]::GetDirectoryName($Configuration.gamePath)
+            if (Test-Path -LiteralPath (Join-Path $managedParent '.gta-vi-download.json') -PathType Leaf) {
+                $DownloadRoot = $managedParent
+                $snapshot = Join-Path $managedParent '.gta-vi-source.torrent'
+                if (-not (Test-Path -LiteralPath $TorrentPath -PathType Leaf) -and (Test-Path -LiteralPath $snapshot -PathType Leaf)) { $TorrentPath = $snapshot }
+                $savedExecutable = Join-Path $Configuration.gamePath 'game_scarlett_master.exe'
+                if (-not (Test-Path -LiteralPath $ExecutablePath -PathType Leaf) -and (Test-Path -LiteralPath $savedExecutable -PathType Leaf)) { $ExecutablePath = $savedExecutable }
+            }
+            else { throw 'The selected game folder is incomplete. Use Start with -DownloadRoot pointing to a managed download workspace, or select a complete folder with -GamePath.' }
+        }
+    }
+    if (-not $ready) {
+        Assert-GtaViInput -Path $TorrentPath -Entry $inputs.torrent -Label 'Game download descriptor'
+        Assert-GtaViInput -Path $ExecutablePath -Entry $inputs.executable -Label 'Game executable'
+        Import-Module (Join-Path $RepositoryRoot 'scripts/GtaViDownload.psm1') -Force -ErrorAction Stop
+        $torrent = Get-GtaViTorrentInfo -Path $TorrentPath
+        if ($torrent.TotalBytes -ne [long]$inputs.downloadBytes -or @($torrent.Files).Count -ne [int]$inputs.fileCount) {
+            throw 'The download descriptor does not match the expected data inventory.'
+        }
+        Write-Host ('[1/4] Downloading {0:N2} GB. Destination: {1}' -f ($torrent.TotalBytes / 1000000000.0), $DownloadRoot)
+        Write-Host 'The console shows live speed and remaining time. Press Ctrl+C once to stop, then run this CMD again to resume.'
+        Write-Host 'At a sustained 100 Mbps, the data transfer alone takes approximately 5 hours; available peers determine actual speed.'
+        Save-GtaViPendingDownload -DownloadRoot $DownloadRoot -TorrentPath $TorrentPath -ExecutablePath $ExecutablePath -TorrentSha256 $inputs.torrent.sha256
+        $downloader = Install-GtaViDownloader -RepositoryRoot $RepositoryRoot
+        $Configuration.gamePath = Invoke-GtaViDataDownload -RepositoryRoot $RepositoryRoot -TorrentPath $TorrentPath -DownloadRoot $DownloadRoot -DownloaderPath $downloader
+        Copy-GtaViGameExecutable -Source $ExecutablePath -GamePath $Configuration.gamePath -Entry $inputs.executable
+    }
+    else { Write-Host '[1/4] Using the saved complete game folder.' }
+    Assert-GtaViSeparatedPaths -GamePath $Configuration.gamePath -InstallRoot $Configuration.installRoot -RepositoryRoot $RepositoryRoot
+    $result = Test-GtaViGame -GamePath $Configuration.gamePath -RepositoryRoot $RepositoryRoot
+    if (-not $result.Ready) { Write-GtaViCheck $result; throw 'The completed folder did not pass the required file checks.' }
+    Write-Host '[2/4] Preparing VODKA and required runtimes...'
+    Install-GtaViRuntime $Configuration.installRoot $Manifest $RepositoryRoot
+    $missing = @('D3D12/D3D12Core.dll','dlss/nvngx_dlss.dll','streamline/sl.interposer.dll','SDL3.dll') |
+        Where-Object { -not (Test-Path -LiteralPath (Join-Path $Configuration.installRoot $_) -PathType Leaf) }
+    if (@($missing).Count -gt 0) { Invoke-GtaViRuntimes $Configuration.installRoot $Manifest }
+    Write-Host '[3/4] Saving the game folder and display settings...'
+    Save-GtaViConfiguration $Configuration
+    Write-Host ('Game folder: ' + $Configuration.gamePath)
+    Write-Host ('Saved settings: ' + (Join-Path (Get-GtaViStateRoot) 'settings.json'))
+    if (-not $ready) {
+        $pendingPath = Join-Path (Get-GtaViStateRoot) 'pending-download.json'
+        if (Test-Path -LiteralPath $pendingPath) {
+            Assert-GtaViNoReparsePath $pendingPath
+            Remove-Item -LiteralPath $pendingPath -Force
+        }
+    }
+    Write-Host '[4/4] Launching...'
+    Invoke-GtaViAction -Action Launch -RepositoryRoot $RepositoryRoot -GamePath $Configuration.gamePath -InstallRoot $Configuration.installRoot -Resolution $Configuration.resolution -FrameRate $Configuration.frameRate -Console $Configuration.console
+}
+
 function Write-GtaViCheck {
     param($Result)
     foreach ($item in $Result.Checks) {
@@ -468,10 +702,13 @@ function Write-GtaViCheck {
 function Invoke-GtaViAction {
     [CmdletBinding()]
     param(
-        [ValidateSet('Menu','Check','Install','Runtimes','Configure','Launch','Launcher','Doctor','Setup')][string]$Action = 'Menu',
+        [ValidateSet('Start','Menu','Check','Install','Runtimes','Configure','Launch','Launcher','Doctor','Setup')][string]$Action = 'Menu',
         [Parameter(Mandatory)][string]$RepositoryRoot,
         [string]$GamePath,
         [string]$InstallRoot,
+        [string]$TorrentPath,
+        [string]$ExecutablePath,
+        [string]$DownloadRoot,
         [string]$Resolution,
         [int]$FrameRate,
         [string]$Console,
@@ -483,6 +720,7 @@ function Invoke-GtaViAction {
     if ($Action -eq 'Menu') {
         if ($DryRun) { [pscustomobject]@{ Action = 'Menu'; DryRun = $true; Effects = 'No menu, network, file writes or program launch.' }; return }
         Write-Host "`nGTA VI | Windows Setup`nSetup, configuration and launch.`n"
+        Write-Host '0  Download, set up and launch automatically'
         Write-Host '1  Set up VODKA and dependencies'
         Write-Host '2  Check your game folder'
         Write-Host '3  Launch the game'
@@ -491,7 +729,7 @@ function Invoke-GtaViAction {
         Write-Host '6  Show redacted diagnostics'
         Write-Host 'Q  Quit'
         $choice = Read-Host 'Choose an option'
-        $choices = @{ '1'='Setup'; '2'='Check'; '3'='Launch'; '4'='Launcher'; '5'='Configure'; '6'='Doctor' }
+        $choices = @{ '0'='Start'; '1'='Setup'; '2'='Check'; '3'='Launch'; '4'='Launcher'; '5'='Configure'; '6'='Doctor' }
         if ($choice -eq 'q') { return }
         if (-not $choices.ContainsKey($choice)) { throw 'Unknown menu option.' }
         $Action = $choices[$choice]
@@ -521,6 +759,10 @@ function Invoke-GtaViAction {
             $config.gamePath = Get-GtaViFullPath (Read-Host 'Full path to your complete game folder')
         }
         Assert-GtaViSeparatedPaths -GamePath $config.gamePath -InstallRoot $config.installRoot -RepositoryRoot $RepositoryRoot
+    }
+    if ($Action -eq 'Start') {
+        Invoke-GtaViAutomaticStart -RepositoryRoot $RepositoryRoot -Manifest $manifest -Configuration $config -TorrentPath $TorrentPath -ExecutablePath $ExecutablePath -DownloadRoot $DownloadRoot -GamePathExplicit:($PSBoundParameters.ContainsKey('GamePath')) -DryRun:$DryRun
+        return
     }
     if ($DryRun) {
         $plan = $null
@@ -572,7 +814,7 @@ function Invoke-GtaViAction {
                 if (-not (Test-Path -LiteralPath (Join-Path $config.installRoot $relative) -PathType Leaf)) { throw "Missing dependency: $relative. Run the Runtimes action first." }
             }
             $plan = Get-GtaViLaunchPlan -GamePath $config.gamePath -InstallRoot $config.installRoot -Resolution $config.resolution -FrameRate $config.frameRate -Console $config.console
-            Write-Host "Starting VODKA with $($config.resolution), a $($config.frameRate) FPS cap and $($config.console). This is not a performance guarantee."
+            Write-Host "Starting VODKA with $($config.resolution), a $($config.frameRate) FPS cap and $($config.console)."
             Invoke-GtaViProcess $plan
         }
         'Launcher' {
