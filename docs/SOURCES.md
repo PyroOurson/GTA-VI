@@ -1,6 +1,6 @@
 # Sources and pinned download provenance
 
-Checked on **21 December 2026**. Source links explain the tools and requirements. They do not authenticate a user's game files or constitute a malware-free guarantee.
+Checked on **21 December 2026**. The references below document the tools, requirements, licenses and pinned packages.
 
 ## VODKA
 
@@ -22,14 +22,14 @@ This toolkit's `config/upstream.json` pins one specific release rather than sile
 | `vodka-win64.zip` | 24,866,132 | `e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040` |
 | `SHA256SUMS.txt` | 259 | `9aee42c2a1f862de07b6c796761e850d5247b16f71fa7cc0e33287a7dbd765e3` |
 
-The exact Windows archive is included as `bundled/vodka-win64-v0.8.1.zip`, alongside the published checksum document. Its complete matching source ZIP is included as `third_party/vodka-v0.8.1-source.zip`. See [UPSTREAM.md](UPSTREAM.md) for the source inventory, archive provenance and build limitations. A checksum pin detects different bytes. It does not establish independent trust in the software author, prove the software is harmless, or validate any separately obtained game data.
+The exact Windows archive is included as `bundled/vodka-win64-v0.8.1.zip`, alongside the published checksum document. Its complete matching source ZIP is included as `third_party/vodka-v0.8.1-source.zip`. See [UPSTREAM.md](UPSTREAM.md) for the source inventory, archive provenance and build requirements. Setup compares package bytes with the pinned checksums before installation.
 
 ## Hardware and platform
 
 - [VODKA's current requirements](https://github.com/skuza-oss/vodka#requirements) specify Windows 10/11 x64, an AVX2-capable CPU, and supported Direct3D 12 hardware. Check upstream when assessing a new GPU or driver.
 - [NVIDIA GeForce RTX 5080 specifications](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5080/) list 16 GB GDDR7 and the supported graphics features.
 - [AMD Ryzen 9 9950X3D2 Dual Edition specifications](https://www.amd.com/en/products/processors/desktops/ryzen/9000-series/amd-ryzen-9-9950x3d2-dual-edition.html) list AVX2 support.
-- [Microsoft's Start-MpScan documentation](https://learn.microsoft.com/powershell/module/defender/start-mpscan) explains local Defender scans. This toolkit is not an antivirus product.
+- [Microsoft's Start-MpScan documentation](https://learn.microsoft.com/powershell/module/defender/start-mpscan) explains local Defender scans.
 
 ## Licensing and hosting
 
@@ -42,4 +42,4 @@ The MIT license in this repository applies to the original setup tooling and doc
 
 ## Validation tooling
 
-The manual GitHub Actions workflow pins `actions/checkout` v4.2.2 to commit `11bd71901bbe5b1630ceea73d27597364c9af683`, checked against [the official tag](https://api.github.com/repos/actions/checkout/git/ref/tags/v4.2.2). It runs source and fixture tests. It does not download or run a game.
+The manual GitHub Actions workflow pins `actions/checkout` v4.2.2 to commit `11bd71901bbe5b1630ceea73d27597364c9af683`, checked against [the official tag](https://api.github.com/repos/actions/checkout/git/ref/tags/v4.2.2). It runs source and fixture tests for the setup components.

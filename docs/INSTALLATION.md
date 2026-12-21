@@ -8,17 +8,17 @@ There are three separate things:
 
 1. **The setup repository:** scripts, guides, the pinned VODKA Windows archive and its complete matching source ZIP, downloaded together from this GitHub project.
 2. **The VODKA installation:** the compatibility runtime and launcher extracted by `Install` into a dedicated local directory.
-3. **Your game folder:** the complete files you already have and are entitled to use.
+3. **Your game folder:** the executable and complete game data, kept together in their own directory.
 
-The setup repository does not contain the game. A `.torrent` file only describes a download, and an EXE by itself lacks the assets needed by a large game. Keep game data outside the repository so that it cannot accidentally be committed or uploaded.
+When starting with a separate executable and a `.torrent` descriptor, finish the associated data download first. Place `game_scarlett_master.exe` beside the downloaded data files, including `appdata0.rpf`, and keep the `data` subdirectory in that same game folder. The setup menu needs the path to this completed folder.
 
 ## Before starting
 
 Use Windows 10 or 11 x64 with a supported CPU, GPU and driver. Review the [upstream requirements](https://github.com/skuza-oss/vodka#requirements). Have enough free disk space for tools, your local game and generated caches.
 
-Extract the repository ZIP before running anything. Do not run the script from the ZIP viewer. Review `GTA-VI.ps1`, `scripts/GtaViSetup.psm1` and `config/upstream.json`; scan downloaded files with your normal security software.
+Extract `GTA_VI_Setup_v0.2.1_Full.zip` before starting, then open its project folder. Run `Start-GTA-VI.cmd` from the extracted folder so the menu can find its configuration and bundled files.
 
-Your computer must allow local PowerShell scripts under its existing policy. This project does not change that policy. A managed school or work computer may deliberately block script execution; do not try to evade its restrictions.
+Use a normal 64-bit PowerShell session with local scripts permitted by the computer's existing policy. Keep an internet connection available for the additional runtime downloads.
 
 ## Recommended setup
 
@@ -28,7 +28,7 @@ With the actual game directory substituted:
 .\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
 ```
 
-The combined action prepares the pinned VODKA installation, runs its runtime helper and stores configuration. It does not launch the game.
+The combined action prepares the pinned VODKA installation, runs its runtime helper and stores configuration.
 
 Then start the game explicitly:
 
@@ -36,7 +36,7 @@ Then start the game explicitly:
 .\GTA-VI.ps1 -Action Launch
 ```
 
-Keep the terminal visible. First-run preparation and a game crash are different events; use the messages to identify which stage failed.
+Keep the terminal visible to follow first-run preparation and read any error message.
 
 ## Step-by-step setup
 
@@ -48,7 +48,7 @@ Use these separate actions when you want to inspect each stage.
 .\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
 ```
 
-Select the directory immediately containing `game_scarlett_master.exe`, not its parent or a nested `data` directory. The check inspects a limited set of expected files and a basic executable header. It does not certify the entire game or establish its origin.
+Select the directory immediately containing `game_scarlett_master.exe`, rather than its parent or a nested `data` directory. The check inspects the expected files and a basic executable header, then reports any missing items.
 
 ### Preview the tool installation
 
@@ -76,9 +76,9 @@ For a different dedicated directory, use `-InstallRoot` with a new folder path; 
 .\GTA-VI.ps1 -Action Runtimes
 ```
 
-This executes the helper packaged by the verified upstream release. The initial component set is Direct3D, DLSS, Streamline and SDL3. These downloads keep their own upstream licenses; they are not relicensed under this repository's MIT license.
+This executes the helper packaged by the verified upstream release. It prepares Direct3D, DLSS, Streamline and SDL3. These components are downloaded during setup and retain their upstream licenses.
 
-The first runtime setup needs internet access even though the VODKA ZIP is included. These additional components are not bundled or relicensed here. A network error should be fixed by restoring access to the documented upstream source, not by substituting an unknown mirror.
+If a component download fails, keep its error message and check the connection before running `Runtimes` again. The [runtime troubleshooting section](TROUBLESHOOTING.md#a-runtime-download-fails) explains what to check.
 
 ### Save launch configuration
 
@@ -108,11 +108,9 @@ The GUI manages its own configuration and update features. Its settings are not 
 
 ## If PowerShell scripts are blocked
 
-Follow [Troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled). The upstream GUI provides a separate supported setup path. This repository does not offer an execution-policy bypass or an antivirus exclusion as a shortcut.
+Follow [Troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) for the available GUI route and guidance for managed devices.
 
-## Installation is not a security certification
+## Check the result
 
-The archive fingerprint verifies that the downloaded bytes match the pinned release. It does not replace trust in the upstream publisher, a malware scan or a compatibility test. Likewise, a game-folder check cannot prove that proprietary game data is unmodified.
-
-Use [Doctor](TROUBLESHOOTING.md#collect-a-useful-diagnostic-report) to gather a limited report if setup fails. Do not upload the game files when requesting support.
+After setup finishes, use `Launch` from the menu or command line. If any stage reports an error, use [Doctor](TROUBLESHOOTING.md#collect-a-useful-diagnostic-report) to gather the local configuration summary, then follow the matching troubleshooting section. Include the action and first error message when requesting help.
 

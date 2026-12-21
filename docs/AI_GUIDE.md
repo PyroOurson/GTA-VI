@@ -2,9 +2,9 @@
 
 This document explains how to help a user operate and maintain this repository without confusing preparation, verification and execution. `AGENTS.md` contains the corresponding contributor instructions.
 
-## Purpose and boundaries
+## Project structure
 
-The project combines an original MIT-licensed PowerShell companion with an unchanged VODKA release archive and complete matching source archive. VODKA retains its own GPL license and notices. The toolkit installs the bundled Windows archive into a separate local directory. It accepts an existing game folder supplied by the user and does not provide the game or authenticate the user's ownership or the files' origin.
+The project combines an MIT-licensed PowerShell toolkit with the unchanged VODKA release and its complete matching source archive. VODKA retains its GPL license and component notices. Setup installs the included runtime, prepares its dependencies and connects it to the selected local game folder.
 
 Keep these claims separate:
 

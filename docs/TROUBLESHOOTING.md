@@ -19,13 +19,11 @@ Keep the terminal open and start with the first error. A later missing-file mess
 
 ## PowerShell says running scripts is disabled
 
-This means your current PowerShell policy does not permit the script or an upstream helper. It does not prove the script contains malware, and it is not a reason to turn off security controls.
+The current PowerShell policy is preventing the script or an upstream helper from running. On a managed device, ask its administrator which installation method is available.
 
-This toolkit does not change execution policy. On a managed device, ask its administrator about the intended software-installation process.
+For the GUI route, VODKA is already in `bundled/vodka-win64-v0.8.1.zip`. Verify it against the recorded checksum, extract it to a separate dedicated directory, and open `vodka-launcher.exe`. Select your game folder in **Settings → Launcher → Folders**, prepare the components on **System → Runtimes**, then use **Play**. This route uses VODKA's own interface and settings.
 
-For the GUI route, the official VODKA ZIP is already in `bundled/vodka-win64-v0.8.1.zip`. Verify it against the recorded checksum, extract it to a separate dedicated directory, and open its launcher. The same package is available from the [official VODKA release](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1). Select your game folder in **Settings → Launcher → Folders**. Its **System → Runtimes** page prepares the components, and **Play** starts the game. This fallback uses VODKA's own interface and does not make the PowerShell toolkit run under a blocked policy.
-
-If Windows reports a downloaded-file warning or an antivirus detection, distinguish that from an execution-policy message. Review the specific warning rather than treating every security message as the same problem.
+For a Windows download warning or antivirus message, use the exact message to identify the issue; those are different from a script-policy error.
 
 ## A required game file is missing
 
@@ -35,25 +33,23 @@ Run the check against the exact folder you intend to use:
 .\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
 ```
 
-The directory should contain `game_scarlett_master.exe` directly. Selecting `D:\Games` or `D:\Games\GTA6\data` is not the same thing. A download descriptor or an isolated executable cannot pass as a complete installation.
+The directory should contain `game_scarlett_master.exe` directly, alongside `appdata0.rpf` and the `data` subdirectory. In the example above, select `D:\Games\GTA6`, rather than `D:\Games` or `D:\Games\GTA6\data`.
 
-If the directory is correct but files are absent, fix the completeness of your legitimate local copy. Do not download replacement DLLs from generic DLL sites or arbitrary issue comments.
+If you began with a separate executable and torrent descriptor, check that the associated data download has finished and that the executable is in the completed data folder. Then rerun `Check` with that folder's path.
 
 ## A checksum or package check fails
 
-Stop before execution. Possible causes include an incomplete transfer, a changed upstream release asset, corruption or a local modification. A hash mismatch does not identify which cause applies.
+Installation stops when a file differs from the expected release. This can happen after an incomplete transfer, corruption, an upstream asset change or a local modification. Check the version in `config/upstream.json` and keep the reported filename and error text.
 
-Do not replace the expected fingerprint with whatever was downloaded. Do not delete verification code. Check the version in `config/upstream.json` against the intended upstream release, then investigate or report the mismatch.
+The bundled ZIP and checksum document are a pair. If the download omitted either file, extract a fresh copy of the complete setup package. Keep the expected fingerprints from the manifest unchanged while identifying the mismatch.
 
-The bundled ZIP and checksum document are a pair. If a partial repository download omitted one of them, obtain the complete repository package again. If either file's contents differ from the manifest, stop and investigate; the installer will not silently ignore the failed bundle and proceed through another route.
-
-The toolkit keeps `.gta-vi-upstream.zip` inside its installed runtime directory. Removing that archive or allowing the upstream launcher to update files can cause verification to fail. Use a separate clean installation for the pinned release instead of mixing files from different versions. Preserve saves and review directories before removing anything.
+The toolkit keeps `.gta-vi-upstream.zip` inside its installed runtime directory. Removing that archive or updating files through the upstream launcher can also cause a mismatch. Use a separate clean installation for the pinned release and keep existing saves in place.
 
 ## Installation reports that the destination already exists
 
 The toolkit avoids silently replacing an existing folder. First determine whether it is the intended pinned installation, an interrupted attempt, a different VODKA version or unrelated data.
 
-Use a new, nonexistent `-InstallRoot` path if you need a separate installation, and let the toolkit create it. Even an arbitrary empty folder is not accepted as an existing installation. Do not choose the game directory, this repository or a folder that holds unrelated files. Never use a broad delete command to clear the error.
+Use a new, nonexistent `-InstallRoot` path for a separate installation and let the toolkit create it. The destination must be separate from the game and setup folders. Even an arbitrary empty folder is treated as an existing destination, so choose the new path without creating it first.
 
 ## The game path is not configured
 
@@ -63,13 +59,13 @@ Save it explicitly:
 .\GTA-VI.ps1 -Action Configure -GamePath 'D:\Games\GTA6'
 ```
 
-Then use `Launch`. If you moved the game folder, update the saved path. Do not edit the source code to hard-code a personal directory.
+Then use `Launch`. If you moved the game folder, run `Configure` again with its new path.
 
 ## A runtime download fails
 
-`Runtimes` invokes the verified helper from the installed upstream release. The helper makes additional downloads. A successful VODKA ZIP download therefore does not guarantee that every dependency host is reachable.
+`Runtimes` invokes the helper from the installed upstream release to download the additional components. A runtime download can fail separately from installation of the included VODKA ZIP.
 
-Keep the error text. Check the source domain, network connection and any device policy. Retry only after understanding a transient failure. Do not swap in a random mirror or remove signature checks to force progress.
+Keep the error text and the component name. Check your internet connection and access to the source shown in the error, then rerun `Runtimes` after the connection issue is resolved. On a managed network, its administrator may need to review the blocked download.
 
 ## The GUI reports missing WebView2
 
@@ -77,11 +73,9 @@ Use [Microsoft's WebView2 page](https://developer.microsoft.com/en-us/microsoft-
 
 ## The game starts, then crashes or renders incorrectly
 
-The toolkit can prepare software and call the documented runner. It cannot guarantee that a particular game build, driver or hardware combination is supported.
+Begin with the default Series S profile, 2560 × 1440 resolution and 60 FPS cap. Keep native mods disabled while diagnosing the issue. Record the exact error, game build, driver version and VODKA version. Change one setting at a time so that you can identify which adjustment helped.
 
-Begin with the default Series S profile and a moderate output resolution. Keep native mods disabled for the first diagnosis. Record the exact error, profile and runtime version. Change one setting at a time so that a successful change can be identified.
-
-Do not infer an FPS result from the CPU or GPU model alone. A 60 FPS cap is not a measured frame rate, and generated frames are not the same measurement as native rendered frames.
+For performance comparisons, keep the resolution, profile and test scene consistent. The FPS setting is a cap; measure the actual result in the game.
 
 ## Collect a useful diagnostic report
 
@@ -89,7 +83,7 @@ Do not infer an FPS result from the CPU or GPU model alone. A 60 FPS cap is not 
 .\GTA-VI.ps1 -Action Doctor
 ```
 
-Doctor prints limited JSON to the terminal and does not upload it. Review the output before sharing it. If you also collect VODKA's logs, check them for personal paths or other sensitive details.
+Doctor prints a local JSON summary to the terminal. Review any personal paths in this output or VODKA's logs before sharing them.
 
 Include the following in a support request:
 
@@ -99,5 +93,5 @@ Include the following in a support request:
 - Whether the failure happened before download, during runtime setup or after launch.
 - A short reviewed diagnostic excerpt.
 
-Do not attach game executables, archives, saved credentials, license material or large unreviewed diagnostic bundles. Support does not require a copy of the game.
+The error text and configuration summary are usually enough to start diagnosing the issue.
 

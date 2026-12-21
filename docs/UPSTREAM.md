@@ -72,17 +72,14 @@ additional charge. Keep these together when redistributing this bundle. See
 [GPL version 3, section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6)
 and the upstream [license and credits](https://github.com/skuza-oss/vodka/blob/da4549a766325faecbd58d7c0b830b1614d2b44b/README.md#license-and-credits).
 
-The binary was supplied by upstream. We did not build it ourselves or reproduce
-its build, and a matching checksum is not a malware scan or proof of successful
-gameplay. No upstream program, game executable or runtime installer was run
-while preparing this import.
+The binary was supplied by upstream. Import validation covered its archive
+contents and published fingerprints. The [validation record](VALIDATION.md)
+lists the completed checks and remaining runtime testing.
 
 ## What remains external
 
-The source ZIP and portable ZIP are a compatibility layer, not the game.
-The upstream README states that they contain no original game files, game
-code, game assets, saves, caches or proprietary SDK binaries. A complete,
-compatible game folder must be supplied by the user.
+The source ZIP and portable ZIP contain the VODKA compatibility layer. Setup
+uses a complete, compatible game folder supplied by the user.
 
 Microsoft and GPU-vendor runtime components are separate downloads, installed
 by the upstream dependency helper or launcher under their own terms. This

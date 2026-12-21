@@ -2,15 +2,15 @@
 
 This page is for the repository owner. Ordinary users can follow [INSTALLATION.md](INSTALLATION.md).
 
-The display title is **GTA VI**. Use **GTA-VI** as the repository name. The package contains the original MIT setup toolkit plus the pinned upstream VODKA source and Windows archive under their own licenses. Do not add game files, torrents, credentials, other installed runtimes, or personal diagnostic output to the repository.
+The display title is **GTA VI**. Use **GTA-VI** as the repository name. The package contains the original MIT setup toolkit plus the pinned upstream VODKA source and Windows archive under their own licenses. Game folders, installed runtimes and personal configuration belong outside the repository.
 
 ## GitHub website
 
 1. Sign in to the GitHub account that should own the repository.
 2. Create a repository named `GTA-VI`. Start with **Private** visibility if you are still reviewing it.
-3. Use this description: `Unofficial Windows setup toolkit with pinned VODKA source and runtime; game files supplied separately.`
+3. Use this description: `Windows setup and launcher with bundled VODKA runtime, complete source and guided configuration.`
 4. Upload the contents of this project folder, retaining `bundled`, `third_party`, `scripts`, `config`, `docs`, `tests`, and `.github`. Confirm that `third_party/vodka-v0.8.1-source.zip`, its readable GPL license and all provenance files are included, alongside the Windows release archive. Preserve the upstream source ZIP unchanged rather than uploading only selected source files.
-5. Keep `LICENSE` as the original toolkit's MIT license and preserve the separate GPL license and component notices. Do not label all repository contents as MIT.
+5. Keep `LICENSE` as the original toolkit's MIT license and preserve the separate GPL license and component notices with their respective packages.
 6. Review the resulting README, files, and visibility before sharing the URL.
 
 ## GitHub CLI
@@ -31,11 +31,11 @@ If the folder already contains a Git repository, skip `git init`. If the target 
 ## Before sharing a release
 
 - Run `python tests/test_repository.py` and `./tests/Run-Tests.ps1`.
-- Inspect `git status` and the tracked file list. A `.gitignore` is a convenience, not a substitute for review.
-- Do not describe the toolkit as an official PC release, a malware certificate, or a guarantee of gameplay.
+- Inspect `git status` and the tracked file list.
+- Publish the installation requirements and actual validation results with the release.
 - The GitHub Actions workflow runs **only when manually dispatched**. There is no passing CI badge unless a real run has passed.
-- The complete repository download contains the original toolkit, the exact reviewed upstream ZIP and checksum document, and the matching upstream source. It must not contain game content or a user's installed/runtime-generated data.
+- Include the original toolkit, the exact reviewed upstream ZIP and checksum document, and the matching upstream source. Game content and user-generated runtime data remain local to each user.
 - Keep the matching source freely available to recipients of the bundled binary. If distributing a separate release asset, include the source and license materials or preserve the equivalent source-access arrangement required by the applicable license.
-- A private repository is accessible only to authorized collaborators. It is not a public download page; changing visibility is a separate owner decision.
+- Choose **Public** visibility for a public download page or **Private** for access limited to authorized collaborators.
 
-To update VODKA, follow the maintenance instructions in [AGENTS.md](../AGENTS.md). Changing the pinned release is a reviewable change to the trusted download, not a routine cosmetic edit.
+To update VODKA, follow the maintenance instructions in [AGENTS.md](../AGENTS.md), including review of the new release and its matching source and checksums.

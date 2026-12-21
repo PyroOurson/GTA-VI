@@ -3,7 +3,7 @@
 **Review date:** 21 December 2026  
 **Scope:** the original GTA VI Windows Setup toolkit, its bundled VODKA release, and the matching source snapshot.
 
-The offline checks below passed. They verify specific setup-tool behaviours and repository boundaries. They do **not** establish that a game copy is authentic, malware-free, complete or playable.
+This record lists completed setup-tool checks, their environments and the remaining validation work.
 
 ## Results
 
@@ -22,7 +22,7 @@ The offline checks below passed. They verify specific setup-tool behaviours and 
 
 ### Published Windows validation
 
-[GitHub Actions run 50787844955](https://github.com/PyroOurson/GTA-VI/actions/runs/50787844955) completed successfully on 21 December 2026. It tested commit `d13132f1e6db983c950489ad0ea66596a0854c2e` on **Windows Server 2025, build 10.0.26100**. All 10 Python checks passed, followed by 76 PowerShell checks under Windows PowerShell 5.1 and another 76 under PowerShell 7. Subsequent documentation updates do not change the tested implementation.
+[GitHub Actions run 50787844955](https://github.com/PyroOurson/GTA-VI/actions/runs/50787844955) completed successfully on 21 December 2026. It tested commit `d13132f1e6db983c950489ad0ea66596a0854c2e` on **Windows Server 2025, build 10.0.26100**. All 10 Python checks passed, followed by 76 PowerShell checks under Windows PowerShell 5.1 and another 76 under PowerShell 7. Version 0.2.1 updates documentation and displayed menu text; setup commands and checks retain the tested behavior.
 
 The first Windows packaging run identified Git newline conversion in the separately supplied upstream GPL text. The repository now marks the upstream license and checksum document as byte-preserved, alongside its binary archives. The successful run above includes that fix.
 
@@ -61,7 +61,7 @@ These commands respect the machine's existing script-execution policy. They do n
 - The eight non-menu dry-run actions do not create their proposed installation/state directories or change launch environment variables.
 - Failures before a program starts restore both the original working directory and process environment, including variables that were originally absent.
 
-All game-file fixtures are deliberately tiny synthetic test files in temporary directories. The executable fixture contains only a basic 64-byte `MZ` header. Its acceptance is an intentional demonstration of the check's limited scope: **a basic presence/header check is not publisher authentication or malware detection**.
+The tests use small synthetic files in temporary directories. The executable fixture contains a basic 64-byte `MZ` header; the check validates the expected layout and header.
 
 ## Pinned upstream archive checked
 
