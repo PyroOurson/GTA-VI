@@ -15,4 +15,6 @@ hashes, credits and redistribution notes. The original toolkit uses MIT;
 VODKA retains its GPL-3.0-or-later license and third-party notices.
 
 A compatible game folder and the required vendor runtimes are prerequisites.
-Users supply the game folder; setup handles supported runtime downloads.
+Automatic start prepares the game folder from the full package's inputs and
+handles supported runtime downloads. Advanced commands can use an existing
+complete game folder.

@@ -1,6 +1,6 @@
 # Contributing
 
-Useful contributions make setup easier to understand, improve error messages, strengthen package handling or document a reproducible compatibility issue. Keep the project focused on original setup tooling for user-supplied game files.
+Useful contributions make setup easier to understand, improve error messages, strengthen package handling or document a reproducible compatibility issue. Keep the project focused on the documented download, setup and launch workflow.
 
 ## Before changing code
 

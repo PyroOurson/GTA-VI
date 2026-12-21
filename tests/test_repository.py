@@ -22,6 +22,10 @@ APPROVED_ARCHIVES = {
     "bundled/vodka-win64-v0.8.1.zip",
     "third_party/vodka-v0.8.1-source.zip",
 }
+PACKAGED_INPUTS = {
+    "inputs/game-data.torrent",
+    "inputs/game_scarlett_master.exe",
+}
 
 
 def project_files():
@@ -47,13 +51,13 @@ class RepositoryTests(unittest.TestCase):
         }
         offenders = [path.relative_to(ROOT).as_posix() for path in project_files()
                      if path.suffix.lower() in prohibited
-                     and path.relative_to(ROOT).as_posix() not in APPROVED_ARCHIVES]
-        self.assertEqual([], offenders, "Only the separately verified VODKA release and source archives are permitted")
+                     and path.relative_to(ROOT).as_posix() not in APPROVED_ARCHIVES | PACKAGED_INPUTS]
+        self.assertEqual([], offenders, "Binary files must be a pinned runtime archive or a separately verified packaged input")
 
     def test_repository_files_remain_small(self):
         oversized = [str(path.relative_to(ROOT)) for path in project_files()
                      if path.stat().st_size > 5 * 1024 * 1024
-                     and path.relative_to(ROOT).as_posix() not in APPROVED_ARCHIVES]
+                     and path.relative_to(ROOT).as_posix() not in APPROVED_ARCHIVES | PACKAGED_INPUTS]
         self.assertEqual([], oversized)
         for relative_path in APPROVED_ARCHIVES:
             self.assertLess((ROOT / relative_path).stat().st_size, 25 * 1024 * 1024)
@@ -167,6 +171,43 @@ class RepositoryTests(unittest.TestCase):
                              if not line.lstrip().startswith("#"))
             for label, pattern in prohibited.items():
                 self.assertIsNone(re.search(pattern, code), f"{path.relative_to(ROOT)}: {label}")
+
+    def test_downloader_has_a_pinned_official_package(self):
+        manifest = json.loads((ROOT / "config/downloader.json").read_text(encoding="utf-8"))
+        self.assertEqual(1, manifest["schemaVersion"])
+        self.assertEqual("aria2/aria2", manifest["project"])
+        version = manifest["version"]
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        folder = f"aria2-{version}-win-64bit-build1"
+        self.assertEqual(f"https://github.com/aria2/aria2/releases/download/release-{version}/{folder}.zip", manifest["archive"]["url"])
+        self.assertEqual(f"{folder}/aria2c.exe", manifest["executable"]["relativePath"])
+        for key in ("archive", "executable"):
+            self.assertRegex(manifest[key]["sha256"], r"^[0-9a-f]{64}$")
+            self.assertGreater(manifest[key]["sizeBytes"], 0)
+        self.assertNotIn("bundledPath", manifest["archive"])
+
+    def test_packaged_inputs_are_exact_and_complete_when_present(self):
+        manifest = json.loads((ROOT / "config/game-inputs.json").read_text(encoding="utf-8"))
+        self.assertEqual(1, manifest["schemaVersion"])
+        self.assertEqual(223880932870, manifest["downloadBytes"])
+        self.assertEqual(108, manifest["fileCount"])
+        expected = {manifest[key]["relativePath"] for key in ("torrent", "executable")}
+        self.assertEqual(PACKAGED_INPUTS, expected)
+        present = [path for path in expected if (ROOT / path).is_file()]
+        self.assertIn(len(present), (0, 2), "Release inputs must be a complete pair")
+        for key in ("torrent", "executable"):
+            entry = manifest[key]
+            self.assertRegex(entry["sha256"], r"^[0-9a-f]{64}$")
+            self.assertGreater(entry["sizeBytes"], 0)
+            path = ROOT / entry["relativePath"]
+            if not path.is_file():
+                continue
+            self.assertEqual(entry["sizeBytes"], path.stat().st_size)
+            digest = hashlib.sha256()
+            with path.open("rb") as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            self.assertEqual(entry["sha256"], digest.hexdigest())
 
     def test_required_documentation_exists(self):
         for filename in (

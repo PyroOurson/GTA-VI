@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "downloadBytes": 223880932870,
+  "fileCount": 108,
+  "torrent": {
+    "relativePath": "inputs/game-data.torrent",
+    "sizeBytes": 274830,
+    "sha256": "72f0387dd0fa0e58081b8df548cc07fd5163ba239028f0896b539a063dcdb376"
+  },
+  "executable": {
+    "relativePath": "inputs/game_scarlett_master.exe",
+    "sizeBytes": 120181760,
+    "sha256": "e95020b2fa4a721db3df59fdecf75621730ac559d8835252f6c3b658d5a08993"
+  }
+}

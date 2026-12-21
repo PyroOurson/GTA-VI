@@ -1,46 +1,78 @@
 # Installation guide
 
-This guide explains the same workflow as the quick start, with enough detail to diagnose a first installation. For the guided route, double-click `Start-GTA-VI.cmd`, choose 1 for setup, and supply the requested game-folder path. When setup finishes, run it again and choose 3 to launch. The menu handles one action per run. The commands below are run from the repository folder in a normal PowerShell window.
+Download [GTA_VI_Windows_Setup.zip](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip), use **Extract All** on the drive you want to use, and double-click `Start-GTA-VI.cmd`. Plan for at least 250 GB free on the download drive. The Start workflow downloads or resumes the game data, prepares the software and launches automatically when preparation completes.
+
+Use the named full release asset. The source repository ZIP does not contain the supplied executable and torrent inputs needed for the automatic download route.
 
 ## Understand the three locations
 
 There are three separate things:
 
-1. **The setup repository:** scripts, guides, the pinned VODKA Windows archive and its complete matching source ZIP, downloaded together from this GitHub project.
-2. **The VODKA installation:** the compatibility runtime and launcher extracted by `Install` into a dedicated local directory.
-3. **Your game folder:** the executable and complete game data, kept together in their own directory.
+1. **The extracted setup package:** scripts, guides, the supplied `inputs`, the VODKA Windows archive and its complete source ZIP.
+2. **The tool installation:** VODKA and the portable downloader, prepared in dedicated local directories.
+3. **The download workspace:** a managed directory containing resume data and the torrent's root game folder. The executable is placed beside the completed game data in that root folder.
 
-When starting with a separate executable and a `.torrent` descriptor, finish the associated data download first. Place `game_scarlett_master.exe` beside the downloaded data files, including `appdata0.rpf`, and keep the `data` subdirectory in that same game folder. The setup menu needs the path to this completed folder.
+The default workspace is named `GTA-VI-Game` and sits beside the extracted setup folder. For example, extracting the setup to `D:\Games\GTA-VI` gives the default workspace `D:\Games\GTA-VI-Game`. The game itself is in the torrent's root subfolder inside that workspace; the workflow resolves and saves that path.
 
 ## Before starting
 
-Use Windows 10 or 11 x64 with a supported CPU, GPU and driver. Review the [upstream requirements](https://github.com/skuza-oss/vodka#requirements). Have enough free disk space for tools, your local game and generated caches.
+Use Windows 10 or 11 x64 with a supported CPU, GPU and driver. Review the [upstream requirements](https://github.com/skuza-oss/vodka#requirements). The data payload is 223,880,932,870 bytes, about 223.88 GB or 208.51 GiB. At least 250 GB free is a practical starting allowance for the data, executable and tools; saves and generated caches can grow.
 
-Extract `GTA_VI_Setup_v0.2.1_Full.zip` before starting, then open its project folder. Run `Start-GTA-VI.cmd` from the extracted folder so the menu can find its configuration and bundled files.
+Extract `GTA_VI_Windows_Setup.zip` before starting. In the project folder, confirm that `inputs/game_scarlett_master.exe` and `inputs/game-data.torrent` are present alongside the scripts and bundled tools.
 
-Use a normal 64-bit PowerShell session with local scripts permitted by the computer's existing policy. Keep an internet connection available for the additional runtime downloads.
+Use a normal 64-bit PowerShell session with scripts permitted by the computer's existing policy. A machine using `Restricted`, or requiring signatures that these scripts do not have, will block startup until its script requirements are addressed. The CMD respects that policy. See [script-policy troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) for the exact limitation. Keep an internet connection available for the game-data and runtime downloads.
 
-## Recommended setup
+## Automatic download, setup and launch
 
-With the actual game directory substituted:
+Double-click `Start-GTA-VI.cmd`, or run this command from the extracted project folder:
+
+```powershell
+.\GTA-VI.ps1 -Action Start
+```
+
+The workflow first verifies the supplied inputs. It prepares the pinned portable aria2 downloader from its official release, then uses the included torrent to obtain the 108 game-data files. The terminal shows transfer progress, speed and ETA. Existing download data is checked and reused.
+
+Once the download completes, seeding stops. The workflow places the supplied executable in the completed game folder, prepares VODKA and missing runtimes, saves configuration and launches. It stops if a required stage fails, leaving the error visible.
+
+### Use another drive
+
+```powershell
+.\GTA-VI.ps1 -Action Start -DownloadRoot 'E:\Games\GTA-VI-Game'
+```
+
+Choose a new dedicated workspace or the same workspace from an interrupted transfer. Keep `DownloadRoot` separate from the setup folder, the tool installation and unrelated game folders. The workspace contains the torrent's own root folder; it is not itself the final game-folder path.
+
+### Pause and resume
+
+Press Ctrl+C once and let the downloader stop. Keep its partial files and state in place, then run `Start-GTA-VI.cmd` again to resume. The pending-download record remembers the selected workspace and input paths, including a custom `DownloadRoot`. Closing the window interrupts the job; reopening the same setup lets it check and reuse existing data. You can also repeat your original command explicitly. Verification can read existing data before the displayed download speed increases.
+
+The [download-time table](../README.md#how-long-will-the-download-take) gives theoretical minimum times. Actual progress depends on peers, the connection and disk activity; the live ETA can change during the transfer.
+
+### Subsequent starts
+
+After the complete workflow has saved its settings in `%LOCALAPPDATA%\GTA-VI-Setup\settings.json`, `Start-GTA-VI.cmd` uses the saved complete game folder. Start prints that folder and the settings-file path, then removes the pending-download record. You can also use `-Action Launch` to start directly from that configuration. This settings file remembers launch paths and display choices; VODKA maintains its own game-save and cache locations, described in [Where files are stored](../README.md#where-files-are-stored).
+
+## Use an existing complete game folder
+
+If the game data and executable are already together, use:
+
+```powershell
+.\GTA-VI.ps1 -Action Start -GamePath 'D:\Games\GTA6'
+```
+
+Select the folder directly containing `game_scarlett_master.exe`, `appdata0.rpf` and the `data` directory. This route uses the existing folder, prepares the runtime and launches without downloading the torrent data.
+
+## Advanced preparation commands
+
+Use these actions when you want to inspect or prepare a stage separately. `Start` is the automatic route. `Setup` prepares tools and saves the selected game path without launching:
 
 ```powershell
 .\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
 ```
 
-The combined action prepares the pinned VODKA installation, runs its runtime helper and stores configuration.
+For the advanced interactive menu, use `-Action Menu`.
 
-Then start the game explicitly:
-
-```powershell
-.\GTA-VI.ps1 -Action Launch
-```
-
-Keep the terminal visible to follow first-run preparation and read any error message.
-
-## Step-by-step setup
-
-Use these separate actions when you want to inspect each stage.
+If the expected supplied inputs are already stored elsewhere, `-TorrentPath` and `-ExecutablePath` can point to those local files. They are checked against the same manifest as the release inputs; these options change their location, not the expected file contents.
 
 ### Inspect the selected game folder
 
@@ -50,13 +82,13 @@ Use these separate actions when you want to inspect each stage.
 
 Select the directory immediately containing `game_scarlett_master.exe`, rather than its parent or a nested `data` directory. The check inspects the expected files and a basic executable header, then reports any missing items.
 
-### Preview the tool installation
+### Preview the start workflow
 
 ```powershell
-.\GTA-VI.ps1 -Action Install -DryRun
+.\GTA-VI.ps1 -Action Start -DryRun
 ```
 
-Read the planned release and destination. Dry-run mode does not download, extract or launch anything.
+Read the intended inputs and destinations. Dry-run mode performs no network operations, file writes or process launches.
 
 ### Install VODKA
 
@@ -112,5 +144,5 @@ Follow [Troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-d
 
 ## Check the result
 
-After setup finishes, use `Launch` from the menu or command line. If any stage reports an error, use [Doctor](TROUBLESHOOTING.md#collect-a-useful-diagnostic-report) to gather the local configuration summary, then follow the matching troubleshooting section. Include the action and first error message when requesting help.
+The `Start` workflow launches after preparation succeeds. If you used the separate `Setup` action, follow it with `-Action Launch`. If any stage reports an error, use [Doctor](TROUBLESHOOTING.md#collect-a-useful-diagnostic-report) to gather the local configuration summary, then follow the matching troubleshooting section. Include the action, current stage and first error message when requesting help.
 
