@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "project": "skuza-oss/vodka",
+  "version": "v0.8.1",
+  "archive": {
+    "bundledPath": "bundled/vodka-win64-v0.8.1.zip",
+    "url": "https://github.com/skuza-oss/vodka/releases/download/v0.8.1/vodka-win64.zip",
+    "sha256": "e12bd35aa927ef22825e6ae130b85f83de66baf06bf6e869c755f0d3662de040",
+    "sizeBytes": 24866132
+  },
+  "checksums": {
+    "bundledPath": "bundled/vodka-v0.8.1-SHA256SUMS.txt",
+    "url": "https://github.com/skuza-oss/vodka/releases/download/v0.8.1/SHA256SUMS.txt",
+    "sha256": "9aee42c2a1f862de07b6c796761e850d5247b16f71fa7cc0e33287a7dbd765e3"
+  },
+  "sourceUrl": "https://github.com/skuza-oss/vodka/tree/v0.8.1",
+  "license": "GPL-3.0",
+  "releaseUrl": "https://github.com/skuza-oss/vodka/releases/tag/v0.8.1",
+  "checkedAt": "2026-12-21"
+}
