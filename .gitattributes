@@ -12,4 +12,6 @@ LICENSE text eol=lf
 # Preserve the complete upstream snapshot and binary archive byte-for-byte.
 third_party/vodka/** -text
 third_party/*.zip -text
+third_party/VODKA-LICENSE.txt -text
 bundled/*.zip -text
+bundled/vodka-v0.8.1-SHA256SUMS.txt -text
