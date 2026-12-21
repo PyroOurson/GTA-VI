@@ -9,14 +9,22 @@
 | --- | --- | --- |
 | Repository checks | 12 passed | Source/package inventory, component pins, supplied-input manifest, license text, relative links and original script checks |
 | Original setup suite | 76 passed | Package verification, installation, arguments, dry runs and error cleanup with synthetic fixtures |
-| Download suite | 69 passed; 1 Windows-only check pending | Torrent parsing, safe paths, managed workspace ownership, resume, retained metadata, disk accounting, completion checks and failure handling |
+| Download suite | 69 passed; 1 Windows-only check skipped locally | Torrent parsing, safe paths, managed workspace ownership, resume, retained metadata, disk accounting, completion checks and failure handling |
 | Automatic start suite | 21 passed | Saved-game and fresh-download orchestration, custom workspace recovery, input checks, dependency failures, settings persistence and launch gating |
 
-The local environment is Linux with PowerShell 7.7.1 and Python 3. All data transfers and native game/runtime launches in these tests are replaced with synthetic boundaries. The Windows-only disk-allocation API check is reserved for the Windows runner.
+The local environment is Linux with PowerShell 7.7.1 and Python 3. All data transfers and native game/runtime launches in these tests are replaced with synthetic boundaries. The Windows-only disk-allocation API check passed on the Windows runner described below.
 
 ### Windows validation
 
-The manual workflow runs the repository checks and all three PowerShell suites under both Windows PowerShell 5.1 and PowerShell 7. The current automatic workflow's Windows run is pending publication of this source snapshot.
+[GitHub Actions run 50798064590](https://github.com/PyroOurson/GTA-VI/actions/runs/50798064590) completed successfully on 21 December 2026. It tested commit `928fec6f74898e02e06c83f74fdb1aa891beb074` on **Windows Server 2025**.
+
+| Windows checks | Windows PowerShell 5.1 | PowerShell 7 |
+| --- | ---: | ---: |
+| Original setup suite | 76 passed | 76 passed |
+| Download suite | 70 passed; 0 skipped | 70 passed; 0 skipped |
+| Automatic start suite | 21 passed | 21 passed |
+
+The 12 Python repository checks also passed. The native Windows allocation API was exercised on a synthetic file in both shells. This is 167 PowerShell checks per shell, plus the repository checks. The implementation in this package matches that tested snapshot; this record adds the resulting evidence.
 
 ## How to run the tests
 
