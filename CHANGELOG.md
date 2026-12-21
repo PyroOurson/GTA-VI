@@ -7,8 +7,10 @@
 - Made installation prefer the verified local bundle, with the same pinned official downloads used only when both bundled files are absent.
 - Added `Start-GTA-VI.cmd` as a policy-respecting double-click entry to the existing menu.
 - Updated user and AI guides for the included source, license scopes and first-setup runtime downloads.
+- Preserved exact upstream license and checksum bytes across Windows Git checkouts.
+- Passed 10 repository checks and 76 setup checks under each of Windows PowerShell 5.1 and PowerShell 7; see the linked validation record.
 
-The initial setup still requires user-supplied game data and internet access for missing runtime dependencies. This entry does not assert Windows gameplay or a published GitHub release.
+The initial setup still requires user-supplied game data and internet access for missing runtime dependencies. End-to-end game installation and gameplay remain untested.
 
 ## 0.1.0 (2026-12-21)
 

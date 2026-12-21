@@ -14,11 +14,15 @@ This project brings the Windows setup steps for [VODKA](https://github.com/skuza
 
 [Quick start](#quick-start) · [What is included](#what-is-included) · [Commands](#commands) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [AI guide](docs/AI_GUIDE.md) · [Licensing](docs/LICENSING.md)
 
+**[Download the complete setup package](https://github.com/PyroOurson/GTA-VI/releases/latest)** · [Passed Windows tests](https://github.com/PyroOurson/GTA-VI/actions/runs/50787844955)
+
+The original toolkit passed 76 checks under Windows PowerShell 5.1, the same 76 under PowerShell 7, and 10 repository checks on a Windows runner. These checks cover setup code and synthetic fixtures; they do not establish a successful game launch. See the [validation record](docs/VALIDATION.md).
+
 ## Quick start
 
 ### 1. Put this project in its own folder
 
-Download this repository using **Code → Download ZIP**, then extract it. Open the extracted folder and confirm that you can see `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `README.md`, `bundled`, `config`, `scripts` and `third_party`.
+Download **`GTA_VI_Setup_v0.2.0_Full.zip`** from the [release page](https://github.com/PyroOurson/GTA-VI/releases/latest), or use **Code → Download ZIP**, then extract it. Both include the setup files, the VODKA runtime and its full source archive. Open the extracted project folder and confirm that you can see `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `README.md`, `bundled`, `config`, `scripts` and `third_party`.
 
 A folder in your Documents directory is a reasonable choice. Keep the project separate from your game directory. Do not copy game files into this repository.
 
@@ -34,9 +38,7 @@ The examples below use `D:\Games\GTA6`. Replace that path with your own. If you 
 
 Double-click **`Start-GTA-VI.cmd`**. Choose **1: Setup**, then enter the path to your complete game folder when prompted. After the action finishes, the window stays open so you can read its result. The shortcut uses normal Windows PowerShell and respects your existing script policy.
 
-If you prefer a command, open PowerShell in this project folder and use the following equivalent setup command.
-
-Open a normal PowerShell window in the extracted project directory. Administrator rights are not part of the standard setup. Before executing a downloaded script, review its source and scan the files with your existing security software.
+If you prefer a command, open a normal PowerShell window in the extracted project folder and use the equivalent setup command below. Administrator rights are not part of the standard setup. Before executing a downloaded script, review its source and scan the files with your existing security software.
 
 Run:
 
