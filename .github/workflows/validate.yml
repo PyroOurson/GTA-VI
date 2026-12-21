@@ -1,0 +1,29 @@
+name: Validate setup toolkit
+
+# Manual by design. Creating or updating this repository does not start paid
+# compute or download a game, VODKA, GPU runtimes, or executable test fixtures.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Windows source and fixture tests
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Check repository contents
+        shell: pwsh
+        run: python tests/test_repository.py
+      - name: Test Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/Run-Tests.ps1
+      - name: Test PowerShell 7
+        shell: pwsh
+        run: ./tests/Run-Tests.ps1
