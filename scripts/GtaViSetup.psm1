@@ -482,7 +482,7 @@ function Invoke-GtaViAction {
     Assert-GtaViSeparatedPaths -GamePath $config.gamePath -InstallRoot $config.installRoot -RepositoryRoot $RepositoryRoot
     if ($Action -eq 'Menu') {
         if ($DryRun) { [pscustomobject]@{ Action = 'Menu'; DryRun = $true; Effects = 'No menu, network, file writes or program launch.' }; return }
-        Write-Host "`nGTA VI | Windows Setup`nIndependent setup tools. Supply your own game files.`n"
+        Write-Host "`nGTA VI | Windows Setup`nSetup, configuration and launch.`n"
         Write-Host '1  Set up VODKA and dependencies'
         Write-Host '2  Check your game folder'
         Write-Host '3  Launch the game'
@@ -553,7 +553,7 @@ function Invoke-GtaViAction {
             Write-GtaViCheck $result
             if (-not $result.Ready) { throw 'Configuration was not saved because basic game files are missing.' }
             Save-GtaViConfiguration $config
-            Write-Host 'Saved local paths and display preferences. Game files remain outside this repository.'
+            Write-Host 'Saved game folder and display preferences.'
         }
         'Setup' {
             $result = Test-GtaViGame -GamePath $config.gamePath -RepositoryRoot $RepositoryRoot
