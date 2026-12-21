@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: VODKA runtime issues
+    url: https://github.com/skuza-oss/vodka/issues
+    about: Upstream rendering, runtime, compatibility, and gameplay issues.
+  - name: Read the installation guide
+    url: https://github.com/PyroOurson/GTA-VI/blob/main/docs/INSTALLATION.md
+    about: Start here for the supported setup process.
