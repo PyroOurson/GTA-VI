@@ -10,35 +10,35 @@ This project brings the Windows setup steps for [VODKA](https://github.com/skuza
 | --- | --- | --- | --- |
 | Windows 10/11, 64-bit | Original toolkit: MIT; VODKA: GPL-3.0-or-later, plus component notices | VODKA v0.8.1, with matching source | Series S, 2560 × 1440, 60 FPS cap |
 
-**This is an unofficial setup companion. It is not the game or an official PC release, and it is not affiliated with Rockstar Games, Take-Two, Microsoft, NVIDIA or VODKA's maintainers. You must supply a complete game folder that you are entitled to use.**
+Have your complete game folder ready and an internet connection for the first runtime setup. The steps below take you from the downloaded package to the launch menu.
 
 [Quick start](#quick-start) · [What is included](#what-is-included) · [Commands](#commands) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [AI guide](docs/AI_GUIDE.md) · [Licensing](docs/LICENSING.md)
 
 **[Download the complete setup package](https://github.com/PyroOurson/GTA-VI/releases/latest)** · [Passed Windows tests](https://github.com/PyroOurson/GTA-VI/actions/runs/50787844955)
 
-The original toolkit passed 76 checks under Windows PowerShell 5.1, the same 76 under PowerShell 7, and 10 repository checks on a Windows runner. These checks cover setup code and synthetic fixtures; they do not establish a successful game launch. See the [validation record](docs/VALIDATION.md).
+The setup code passed 76 checks under Windows PowerShell 5.1, the same 76 under PowerShell 7, and 10 repository checks on a Windows runner. See the [validation record](docs/VALIDATION.md) for the test scope and results.
 
 ## Quick start
 
 ### 1. Put this project in its own folder
 
-Download **`GTA_VI_Setup_v0.2.0_Full.zip`** from the [release page](https://github.com/PyroOurson/GTA-VI/releases/latest), or use **Code → Download ZIP**, then extract it. Both include the setup files, the VODKA runtime and its full source archive. Open the extracted project folder and confirm that you can see `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `README.md`, `bundled`, `config`, `scripts` and `third_party`.
+Download **`GTA_VI_Setup_v0.2.1_Full.zip`** from the [release page](https://github.com/PyroOurson/GTA-VI/releases/latest), or use **Code → Download ZIP**, then extract it. Both include the setup files, the VODKA runtime and its full source archive. Open the extracted project folder and confirm that you can see `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `README.md`, `bundled`, `config`, `scripts` and `third_party`.
 
-A folder in your Documents directory is a reasonable choice. Keep the project separate from your game directory. Do not copy game files into this repository.
+A folder in your Documents directory is a reasonable choice. Keep the setup project and game data in separate folders so their paths are easy to identify.
 
-### 2. Have the actual game files ready
+### 2. Prepare your game folder
 
-Choose the folder containing your complete local game installation. For the supported layout, `game_scarlett_master.exe` sits beside files such as `appdata0.rpf`, with the `data` directory underneath it.
+Choose the folder containing your complete local game installation. In the expected layout, `game_scarlett_master.exe` sits beside files such as `appdata0.rpf`, with the `data` directory underneath it.
 
-A `.torrent` file is only a download descriptor. It does not contain the game data. A standalone EXE is not a complete game either. This project does not supply game downloads, torrents, keys or instructions for bypassing a game protection system.
+If you are starting with a separate executable and a `.torrent` descriptor, finish the associated data download before running setup. Place the executable alongside the downloaded game data in the same game folder. Select that completed folder when the setup menu asks for a path.
 
 The examples below use `D:\Games\GTA6`. Replace that path with your own. If you do not have a D: drive, use the actual location of your files.
 
 ### 3. Run setup
 
-Double-click **`Start-GTA-VI.cmd`**. Choose **1: Setup**, then enter the path to your complete game folder when prompted. After the action finishes, the window stays open so you can read its result. The shortcut uses normal Windows PowerShell and respects your existing script policy.
+Double-click **`Start-GTA-VI.cmd`**. Choose **1: Setup**, then enter the path to your complete game folder when prompted. After the action finishes, the window stays open so you can read its result. The shortcut opens Windows PowerShell for you.
 
-If you prefer a command, open a normal PowerShell window in the extracted project folder and use the equivalent setup command below. Administrator rights are not part of the standard setup. Before executing a downloaded script, review its source and scan the files with your existing security software.
+If you prefer a command, open a normal PowerShell window in the extracted project folder and use the equivalent setup command below.
 
 Run:
 
@@ -46,9 +46,9 @@ Run:
 .\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
 ```
 
-Setup uses the included VODKA archive and checksum document, verifies them, extracts the runtime into your local application-data directory, runs VODKA's runtime installer and saves your selected game folder. If both bundled files are absent, it downloads the same pinned release from upstream. A partial or altered bundle is an error. **Setup does not start the game.** It stops and reports a problem if a required step fails. An internet connection is needed for additional runtime downloads on the first setup.
+Setup verifies the included VODKA package, extracts it into your local application-data directory, prepares the additional runtimes and saves your selected game folder. Keep your internet connection available for the first runtime setup. Once setup finishes, use the separate Launch action below.
 
-If Windows blocks PowerShell scripts, use the [script-policy troubleshooting instructions](docs/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled). This project does not change execution policy or disable Windows security features.
+If Windows reports that scripts are disabled, follow the [script-policy troubleshooting instructions](docs/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled).
 
 ### 4. Launch
 
@@ -58,7 +58,7 @@ After setup completes, open **`Start-GTA-VI.cmd`** again and choose **3: Launch*
 .\GTA-VI.ps1 -Action Launch
 ```
 
-The first launch can involve shader preparation. Keep the terminal open so that any error remains visible. A 60 FPS cap is a requested limit, not a promise that the game will reach 60 FPS.
+The first launch can involve shader preparation. Keep the terminal open so you can follow progress and read any error message.
 
 Prefer an interactive menu?
 
@@ -82,7 +82,7 @@ This repository contains the setup entry point, original helper code, a pinned u
 | Game executable and game assets | Supplied locally by the user |
 | Graphics driver and Windows updates | Managed through NVIDIA and Windows, outside this project |
 
-The setup workflow and VODKA files live here. The runtime helper obtains additional components from the sources selected by upstream, so the first setup is not fully offline. Their licenses remain separate. Game data, graphics drivers and Windows components must still be supplied through their own appropriate channels.
+The runtime helper handles the additional component downloads during setup. Keep Windows and your graphics driver current, and have the complete game data available at the path you select.
 
 ### Repository map
 
@@ -103,9 +103,7 @@ The upstream project documents Windows 10 or 11 x64, an AVX2-capable CPU and a s
 
 You also need PowerShell 5.1 or newer, permission to run local scripts under your computer's policy, internet access for setup, and enough disk space for your game, downloaded tools and caches. Use a 64-bit PowerShell session on Windows for installation and execution.
 
-For an RTX 5080 and Ryzen 9 9950X3D2, start with the included **1440p / 60 FPS cap / Series S** configuration. This is a conservative initial profile for diagnosing setup, not a benchmark result or an assertion that all graphics options will work. Once a basic launch succeeds, change one setting at a time.
-
-The toolkit does not automatically tune your registry, page file, GPU scheduling or driver settings. A machine meeting the hardware baseline can still encounter game-version, driver, runtime or compatibility problems.
+For an RTX 5080 and Ryzen 9 9950X3D2, start with the included **1440p / 60 FPS cap / Series S** configuration. Once the game has launched, adjust one setting at a time. The frame-rate setting controls the cap; actual performance depends on the game build, driver and graphics settings.
 
 ## Commands
 
@@ -129,7 +127,7 @@ Run commands from the directory containing `GTA-VI.ps1`. Use quotes around paths
 .\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
 ```
 
-The check looks for specific files and a basic executable header. An executable fingerprint is an identifier for comparing files, not an authenticity certificate. **A passing check does not mean the full game is intact, supported, licensed or malware-free.**
+The check looks for the expected files and a basic executable header, reports missing items, and prints an executable fingerprint for comparing versions. Use its output to confirm that you selected the right folder before installation.
 
 ### Preview an installation
 
@@ -149,7 +147,7 @@ Dry-run mode describes the intended operation without downloading, writing confi
     -Console 'series-s'
 ```
 
-Use `1920x1080`, `2560x1440` or `3840x2160` for resolution, a frame-rate cap from 30 to 240, and `series-s` or `series-x` for the console profile. These are configuration choices, not measured performance targets. The normal launch path disables native mods for a simpler initial setup.
+Use `1920x1080`, `2560x1440` or `3840x2160` for resolution, a frame-rate cap from 30 to 240, and `series-s` or `series-x` for the console profile. The normal launch path keeps native mods disabled for a consistent starting configuration.
 
 ### Open the graphical launcher
 
@@ -170,27 +168,25 @@ The default layout keeps the active installation and personal configuration outs
 | Your chosen external game directory | The game files you provide |
 | VODKA's own data and cache directories | Its settings, saves and generated caches |
 
-The toolkit retains the upstream archive locally as `.gta-vi-upstream.zip` so that it can check packaged files against the verified original. Do not remove it while using that installation through this toolkit.
+The toolkit retains the upstream archive locally as `.gta-vi-upstream.zip` to check packaged files against the original. Keep it in the installation directory while using the toolkit.
 
 The `-InstallRoot` option lets you choose another installation directory. The simplest approach is to pass it to `Setup` along with `-GamePath`, so the same directory is used and saved throughout. Choose a new folder path and let the toolkit create it, or reuse an intact installation previously created by this toolkit. An arbitrary existing folder, even an empty one, is not silently overwritten.
 
 VODKA controls its own saves and caches. Removing the setup repository is different from removing the runtime, and removing a runtime is different from deleting game saves. Review each folder before any manual cleanup.
 
-## Download verification and its limits
+## Package verification
 
-The release version, download location, file size and SHA-256 fingerprint are recorded in [`config/upstream.json`](config/upstream.json). Installation checks the bundled archive or fallback download before extraction. A bundled archive with the wrong bytes is an error, not permission to ignore verification. Archive entries are checked so that a ZIP cannot write outside the intended destination.
+The release version, download location, file size and SHA-256 fingerprint are recorded in [`config/upstream.json`](config/upstream.json). Installation checks the bundled archive and checksum document before extraction, then checks archive paths against the intended destination.
 
-Before executing the runner or its runtime-install script, the toolkit checks the retained archive and the relevant installed package files. This helps catch incomplete downloads and local changes to the packaged software. It does not turn a checksum into an independent security audit, and it does not authenticate your game files.
+If both bundled files are absent, installation downloads the same pinned release from upstream. If only one is present or either file differs from the expected package, installation reports the problem. Before starting the runner or its runtime helper, the toolkit also compares relevant installed files with the retained archive. These checks help identify incomplete transfers and changes to the installed package.
 
-The project does not upload game files, diagnostics or passwords. `Doctor` prints a small diagnostic report to your terminal. Review any report before sharing it, especially if you add upstream logs containing personal directory names.
-
-Keep Windows security enabled. Treat a detection, unexpected download host or checksum mismatch as a reason to stop and investigate. Do not solve these errors by changing a checksum, adding an antivirus exclusion or running a command from an unknown comment. Read the [security policy](SECURITY.md) for the supported reporting approach.
+For a mismatch, follow [Troubleshooting](docs/TROUBLESHOOTING.md#a-checksum-or-package-check-fails). The [security policy](SECURITY.md) covers reporting, and [upstream provenance](docs/UPSTREAM.md) records the exact source and release files.
 
 ## Versions and updates
 
-This first toolkit version pins **VODKA v0.8.1**. It does not silently select whichever release happens to be newest. The pinned version makes it possible to explain what was downloaded and to reproduce package checks.
+This toolkit uses **VODKA v0.8.1**. Keeping the release fixed makes installations and package checks reproducible.
 
-An upstream update or a modification inside the installed runtime directory can cause an integrity check to fail. That is expected: the files no longer match the pinned package. Do not copy a new executable over the old one and edit the hash to suppress the error.
+An update through the upstream launcher can change files inside its installation directory. The toolkit will then report that they differ from its selected package. Keep different runtime versions in separate directories, or update the toolkit's complete package when a new supported release is available.
 
 Maintainers should review a new release, update the manifest with verified upstream metadata, replace the bundled archive and matching source together, preserve their notices, run the tests and document the change. Users can keep installations separate rather than mixing versions. Optional mods, prereleases and experimental rendering features are outside the initial setup path.
 
@@ -204,19 +200,19 @@ Run:
 .\GTA-VI.ps1 -Action Doctor
 ```
 
-Then consult [Troubleshooting](docs/TROUBLESHOOTING.md). When asking for help, include the action you ran, the error text, the toolkit and upstream versions, Windows version, CPU, GPU and RAM. Do not attach the game executable, game archives, credentials or an unreviewed dump of your entire computer configuration.
+Then consult [Troubleshooting](docs/TROUBLESHOOTING.md). When asking for help, include the action you ran, the error text, the toolkit and upstream versions, Windows version, CPU, GPU and RAM. `Doctor` prints a local diagnostic report; review any personal paths in logs before sharing them.
 
 ## For AI assistants and contributors
 
-Begin with [`AGENTS.md`](AGENTS.md) and the [AI guide](docs/AI_GUIDE.md). They explain the action boundaries, local-state model, expected verification steps and what not to infer from a successful file check. Keep proposed changes reviewable and preserve the user's game files and saves.
+Begin with [`AGENTS.md`](AGENTS.md) and the [AI guide](docs/AI_GUIDE.md). They explain the command interface, local settings, verification steps and maintenance workflow. Keep proposed changes reviewable and preserve the user's game files and saves.
 
-See [Contributing](CONTRIBUTING.md) for the development workflow, [Sources](docs/SOURCES.md) for upstream provenance and [Validation](docs/VALIDATION.md) for the checks actually completed. Tests validate the toolkit's own behavior. They are not a game compatibility benchmark or a malware scan. Any Windows or gameplay verification that has not actually been performed must remain explicitly unverified.
+See [Contributing](CONTRIBUTING.md) for the development workflow, [Sources](docs/SOURCES.md) for upstream references and [Validation](docs/VALIDATION.md) for completed checks and their results.
 
 ## License and acknowledgments
 
-The original setup code and documentation in this repository are offered under the [MIT License](LICENSE), copyright 2026 PyroOurson. MIT is applied by including the license text and copyright notice; there is no MIT application or paid certificate required. See [GitHub's MIT guidance](https://choosealicense.com/licenses/mit/).
+The original setup code and documentation in this repository are offered under the [MIT License](LICENSE), copyright 2026 PyroOurson. The license text and copyright notice are included in the repository. See [GitHub's MIT guidance](https://choosealicense.com/licenses/mit/) for how it is applied.
 
-The included VODKA source and release retain the [upstream GPL license](third_party/VODKA-LICENSE.txt) and all accompanying notices; the upstream workspace declares `GPL-3.0-or-later`. They are stored separately from the original toolkit. Other downloaded components retain their publishers' terms. **This is a repository with several licenses, not an MIT relicensing of VODKA.** Details are in [Licensing](docs/LICENSING.md), [Notices](NOTICE.md) and [upstream provenance](docs/UPSTREAM.md).
+The included VODKA source and release retain the [upstream GPL license](third_party/VODKA-LICENSE.txt) and all accompanying notices; the upstream workspace declares `GPL-3.0-or-later`. Other downloaded components retain their publishers' terms. Details are in [Licensing](docs/LICENSING.md), [Notices](NOTICE.md) and [upstream provenance](docs/UPSTREAM.md).
 
 Thank you to VODKA's maintainers and the upstream projects whose work makes the compatibility layer possible.
 

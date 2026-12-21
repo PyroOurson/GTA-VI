@@ -1,6 +1,6 @@
 # Working on GTA VI Setup
 
-This repository contains an independent Windows setup companion, an unchanged pinned VODKA Windows release archive and its complete matching upstream source archive. It does not contain the game. Read `README.md`, `docs/AI_GUIDE.md`, `docs/UPSTREAM.md`, `config/upstream.json` and the relevant implementation before changing behavior.
+This repository contains the Windows setup toolkit, the pinned VODKA Windows release and its complete matching source archive. Read `README.md`, `docs/AI_GUIDE.md`, `docs/UPSTREAM.md`, `config/upstream.json` and the relevant implementation before changing behavior.
 
 ## Scope
 

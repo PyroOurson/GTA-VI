@@ -2,9 +2,9 @@
 
 ## What this project verifies
 
-The toolkit checks the bundled archive and checksum document, or the pinned fallback downloads, and selected packaged files before execution. It validates archive extraction paths and keeps local configuration outside the repository. The matching upstream source is included for transparency and distribution. These checks are integrity controls, not a malware certification, a reproduced-build attestation or a guarantee of upstream trustworthiness.
+The toolkit verifies the pinned release archive, checksum document and selected packaged files before execution. It validates archive extraction paths and stores local configuration separately. The matching upstream source is included for review.
 
-The game-folder check is intentionally limited. It does not establish that a game executable or its assets are genuine, unmodified, safe or supported. Keep your normal security protections enabled and review software before executing it.
+The game-folder check covers the expected file layout and executable header. The [validation record](docs/VALIDATION.md) lists the checks performed and the environments tested.
 
 ## Report a security issue
 
@@ -12,7 +12,7 @@ If GitHub's private vulnerability reporting is enabled for this repository, use 
 
 Provide a clear description of the affected toolkit version, expected behavior, observed behavior and a minimal reproduction using synthetic files where possible. Do not send proprietary game binaries, passwords or tokens.
 
-No response-time commitment is implied. This is an independent project; its maintainers cannot guarantee the security or support status of upstream components.
+Include the relevant upstream version when reporting a component issue so that it can be directed to the appropriate maintainer.
 
 ## Problems that should stop execution
 

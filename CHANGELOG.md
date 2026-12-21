@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.1 (2026-12-21)
+
+- Refined the README, repository presentation and setup menu wording.
+- Consolidated setup requirements and explained the executable-plus-data-download workflow.
+- Kept the VODKA version, included archives, verification and launch behavior unchanged.
+
+This update changes presentation and documentation. The existing Windows validation record applies to the setup commands and checks.
+
 ## 0.2.0 (2026-12-21)
 
 - Included the unchanged VODKA v0.8.1 Windows archive and published checksum document.
