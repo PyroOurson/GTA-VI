@@ -1,0 +1,43 @@
+GTA VI Windows Setup
+===================
+
+1. Extract the complete GTA_VI_Windows_Setup.zip package.
+   Put it on a drive with at least 250 GB free for a new download.
+   Do not run the CMD from inside the ZIP preview.
+
+2. Double-click Start-GTA-VI.cmd.
+
+3. Keep the window open. It prepares the downloader, downloads and checks
+   the game data, prepares VODKA and its runtimes, then launches.
+
+The full package already contains the required input pair in inputs:
+  game-data.torrent
+  game_scarlett_master.exe
+
+GitHub's separate "Source code" ZIP contains the source/tooling, not that
+input pair. Use GTA_VI_Windows_Setup.zip for the complete starting package.
+
+The game-data download is 223.88 GB (208.51 GiB). At a sustained 100 Mbps,
+the transfer alone takes about 5 hours; at 500 Mbps, about 1 hour.
+Available peers determine actual speed. Read the live speed and ETA in
+the window. Checking files and preparing runtimes take additional time.
+
+The game downloads into a GTA-VI-Game folder beside this setup folder,
+inside the torrent's named subfolder. The CMD prints the destination.
+
+To pause, press Ctrl+C once and let the downloader stop. Keep its files.
+Run Start-GTA-VI.cmd again from the same folder to resume. After a complete
+setup, the same CMD uses your saved installation and launches again.
+
+If a step fails, setup stops and leaves its error visible. The CMD respects
+Windows' script policy. If Windows blocks PowerShell scripts, follow the
+specific script-policy section in docs/TROUBLESHOOTING.md; the full guide
+is also readable on the GitHub page below.
+
+Repository and readable instructions:
+https://github.com/PyroOurson/GTA-VI
+
+Detailed installation: docs/INSTALLATION.md
+Download help: docs/TROUBLESHOOTING.md
+Completed validation: docs/VALIDATION.md
+Component licenses: NOTICE.md and docs/LICENSING.md

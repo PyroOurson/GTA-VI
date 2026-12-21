@@ -5,10 +5,10 @@ This repository contains the Windows setup toolkit, the pinned VODKA Windows rel
 ## Scope
 
 - Maintain original setup code, documentation, tests and the pinned release manifest.
-- Keep game files, local configuration, installed runtimes, saves and caches outside Git. The only prebuilt runtime permitted in the repository is the explicitly reviewed, pinned archive under `bundled/` with its matching source and notices.
+- Keep game data, local configuration, installed runtimes, saves and caches outside Git. The full release archive includes only the two owner-supplied input files pinned in `config/game-inputs.json`; they are packaged from release staging, not committed as source. The repository's prebuilt runtime is the pinned VODKA archive under `bundled/`, with matching source and notices.
 - Use the documented upstream command-line interfaces. Do not copy GPL implementation code into MIT files.
 - Treat `third_party/vodka-v0.8.1-source.zip` as a complete upstream snapshot under its own licenses. Extract it outside the deliverable repository when source work is needed. Do not edit it casually, remove attribution or apply the root MIT license to it. A source update must remain tied to the corresponding binary version. The upstream GPL is also available at `third_party/VODKA-LICENSE.txt`.
-- Do not add game downloads, torrents, magnets, keys, license workarounds or protection-bypass functionality.
+- The automatic workflow may download the data described by the exact owner-supplied torrent. Verify its recorded fingerprint and paths before use. Do not add other game sources, magnets, keys, license workarounds or protection-bypass functionality.
 - Do not claim that file presence, an MZ header or a matching hash proves that a game is authentic, safe or playable.
 
 ## User operations
@@ -16,8 +16,9 @@ This repository contains the Windows setup toolkit, the pinned VODKA Windows rel
 - Prefer `Check` and `-DryRun` while investigating a setup problem.
 - `Install` verifies and extracts the bundled archive and checksum document, using pinned downloads only when both bundled files are absent. A partial or altered bundle must fail. `Runtimes` executes the verified upstream dependency helper. `Setup` combines installation, runtimes and configuration. None of these actions should start the game.
 - `Launch` is the explicit game-execution action. `Launcher` opens the upstream interface.
+- `Start` is the authorized combined download, setup and launch action used by `Start-GTA-VI.cmd`. It verifies the packaged inputs, resumes only a managed download workspace, prepares dependencies, saves configuration and launches. Any failed stage must prevent later stages. Subsequent starts can use a complete saved game folder.
 - Keep execution policy, antivirus, firewall and system security settings unchanged.
-- Keep `Start-GTA-VI.cmd` as a readable, policy-respecting entry to the same menu, not a second installer with different behavior.
+- Keep `Start-GTA-VI.cmd` as a readable, policy-respecting entry to `Start`. The advanced menu remains available through `GTA-VI.ps1 -Action Menu`.
 - Do not request blanket administrator access or add unrequested registry, page-file or GPU-scheduling changes.
 - Never execute a game binary, a runtime installer or a downloaded dependency merely to inspect it.
 - Preserve the original game folder, other runtime versions and all saves. Do not overwrite or remove unrelated paths.
@@ -32,7 +33,7 @@ Diagnostics should remain local, concise and redacted. Do not upload logs, game 
 
 Keep HTTPS, allowed-host checks, pinned archive verification, safe extraction and package verification before process launch. If a check fails, stop with a useful error. Never “repair” a mismatch by accepting the downloaded value as the expected hash.
 
-A version update requires review of the new upstream release and its published metadata, a manifest update, the matching bundled archive and source, preserved license/build files, meaningful tests and a changelog entry. Document exact provenance in `docs/UPSTREAM.md`. Never treat a mismatch in a present bundled archive as permission to bypass or replace the expected fingerprint. An upstream GUI update can invalidate the existing pinned installation; explain this rather than weakening verification.
+A component update requires review of the upstream release and published metadata, a manifest update, matching source where distributed, preserved notices and meaningful tests. Document exact VODKA provenance in `docs/UPSTREAM.md` and downloader provenance in `docs/DOWNLOADER.md`. Keep the public release presentation focused on the current package. Never accept a mismatched archive by changing its expected fingerprint.
 
 ## Implementation style
 

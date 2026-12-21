@@ -3,10 +3,13 @@
 #Requires -Version 5.1
 [CmdletBinding()]
 param(
-    [ValidateSet('Menu','Check','Install','Runtimes','Configure','Launch','Launcher','Doctor','Setup')]
+    [ValidateSet('Start','Menu','Check','Install','Runtimes','Configure','Launch','Launcher','Doctor','Setup')]
     [string]$Action = 'Menu',
     [string]$GamePath,
     [string]$InstallRoot,
+    [string]$TorrentPath,
+    [string]$ExecutablePath,
+    [string]$DownloadRoot,
     [ValidateSet('1920x1080','2560x1440','3840x2160')]
     [string]$Resolution,
     [ValidateRange(30,240)]
