@@ -1,0 +1,122 @@
+name: Prepare and verify Tequila bundle
+
+# Maintainer-only staging branch. Main, pull requests and archived releases
+# cannot trigger the preparation push. This workflow never publishes a release.
+on:
+  push:
+    branches: [tequila-windows]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: prepare-tequila-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  prepare:
+    name: Add reviewed binary and matching source
+    if: github.repository == 'PyroOurson/GTA-VI' && github.ref == 'refs/heads/tequila-windows'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      sha: ${{ steps.bundle.outputs.sha }}
+    steps:
+      - name: Check out the triggering commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: true
+      - name: Fetch, verify and commit the pinned bundle
+        id: bundle
+        run: python3 scripts/Prepare-Bundle.py
+
+  windows:
+    name: Windows fixtures and official dependency verification
+    needs: prepare
+    runs-on: windows-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the prepared commit
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - name: Check repository contents
+        shell: pwsh
+        run: python tests/test_repository.py
+      - name: Test Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/Run-Tests.ps1
+      - name: Test download workflow in Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/Test-Download.ps1
+      - name: Test automatic start in Windows PowerShell 5.1
+        shell: powershell
+        run: ./tests/Test-Start.ps1
+      - name: Test PowerShell 7
+        shell: pwsh
+        run: ./tests/Run-Tests.ps1
+      - name: Test download workflow in PowerShell 7
+        shell: pwsh
+        run: ./tests/Test-Download.ps1
+      - name: Test automatic start in PowerShell 7
+        shell: pwsh
+        run: ./tests/Test-Start.ps1
+      - name: Verify the four official graphics and input components
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Get-Content -LiteralPath 'config/upstream.json' -Raw | ConvertFrom-Json
+          $archive = Join-Path $PWD $manifest.archive.bundledPath
+          if ((Get-Item -LiteralPath $archive).Length -ne $manifest.archive.sizeBytes -or
+              (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash -ne $manifest.archive.sha256) {
+              throw 'The bundled upstream archive failed verification.'
+          }
+          $verificationRoot = Join-Path $env:RUNNER_TEMP ('tequila-dependency-check-' + [guid]::NewGuid().ToString('N'))
+          New-Item -ItemType Directory -Path $verificationRoot | Out-Null
+          $helper = Join-Path $verificationRoot 'get-runtimes.ps1'
+          Add-Type -AssemblyName System.IO.Compression.FileSystem
+          $zip = [IO.Compression.ZipFile]::OpenRead($archive)
+          try {
+              $entry = $zip.GetEntry('scripts/get-runtimes.ps1')
+              if (-not $entry) { throw 'The reviewed dependency helper is missing.' }
+              [IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $helper)
+          } finally {
+              $zip.Dispose()
+          }
+          if ((Get-FileHash -LiteralPath $helper -Algorithm SHA256).Hash -ne
+              '42e876210d9619a28196c9df7526f0a04b44c7fe7276d56633b8f37c48053d15') {
+              throw 'The dependency helper does not match the reviewed source.'
+          }
+          # This helper only downloads/extracts pinned files and verifies their
+          # hashes and publisher signatures. No downloaded DLL or EXE is run.
+          & $helper -Destination $verificationRoot -Components D3D12,DLSS,Streamline,SDL3
+          Write-Host 'Verified official dependency downloads and applicable publisher signatures.'
+      - name: Verify the Microsoft Visual C++ installer without running it
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $manifest = Get-Content -LiteralPath 'config/vcredist.json' -Raw | ConvertFrom-Json
+          $uri = [uri]$manifest.installer.url
+          if ($uri.Scheme -ne 'https' -or $uri.Host -ne 'download.visualstudio.microsoft.com' -or
+              $uri.UserInfo -or $uri.Fragment -or $uri.Port -ne 443) {
+              throw 'The redistributable URL is not an approved Microsoft HTTPS address.'
+          }
+          $installer = Join-Path $env:RUNNER_TEMP ('vc-redist-verify-' + [guid]::NewGuid().ToString('N') + '.exe')
+          Invoke-WebRequest -Uri $uri.AbsoluteUri -OutFile $installer -MaximumRedirection 0
+          if ((Get-Item -LiteralPath $installer).Length -ne $manifest.installer.sizeBytes -or
+              (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash -ne $manifest.installer.sha256) {
+              throw 'The Microsoft redistributable failed size or hash verification.'
+          }
+          $signature = Get-AuthenticodeSignature -LiteralPath $installer
+          if ($signature.Status -ne 'Valid' -or
+              $signature.SignerCertificate.Subject -notmatch '^CN=Microsoft Corporation(,|$)') {
+              throw 'The redistributable does not have a valid Microsoft publisher signature.'
+          }
+          Write-Host 'Verified Microsoft Visual C++ x64 installer. It was not executed.'
