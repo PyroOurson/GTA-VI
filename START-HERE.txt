@@ -1,43 +1,55 @@
-GTA VI Windows Setup
-===================
+GTA VI Windows Setup | Tequila
+=============================
+
+Windows 10/11 x64 + NVIDIA RTX GPU required.
+Tequila v0.7.1 supports NVIDIA RTX only. AMD and Intel GPUs are unsupported.
+See README.md for the complete CPU, memory and storage requirements.
 
 1. Extract the complete GTA_VI_Windows_Setup.zip package.
-   Put it on a drive with at least 250 GB free for a new download.
-   Do not run the CMD from inside the ZIP preview.
+   Allow at least 250 GB free on the download drive and room on your
+   Windows user-profile drive for tools, saves and caches.
+   Do not run the CMD from the ZIP preview.
 
-2. Double-click Start-GTA-VI.cmd.
+2. Open the extracted GTA-VI folder and double-click Start-GTA-VI.cmd.
 
-3. Keep the window open. It prepares the downloader, downloads and checks
-   the game data, prepares VODKA and its runtimes, then launches.
+3. Keep the window open. It prepares aria2, downloads or resumes the
+   game data, prepares Tequila and selected runtimes, and launches
+   using Classic mode. A failed required stage stops the workflow.
 
-The full package already contains the required input pair in inputs:
-  game-data.torrent
-  game_scarlett_master.exe
+If the official Microsoft Visual C++ installer asks for approval, confirm
+its Microsoft publisher. If a restart is required, restart Windows and
+run the same CMD again.
 
-GitHub's separate "Source code" ZIP contains the source/tooling, not that
-input pair. Use GTA_VI_Windows_Setup.zip for the complete starting package.
+No separate qBittorrent, Git or compiler installation is needed.
+The full package contains these supplied inputs:
+  inputs/game-data.torrent
+  inputs/game_scarlett_master.exe
 
-The game-data download is 223.88 GB (208.51 GiB). At a sustained 100 Mbps,
+GitHub's Code ZIP and automatic Source code archives exclude that pair.
+Use the named GTA_VI_Windows_Setup.zip release asset.
+
+The data transfer is 223.88 GB (208.51 GiB). At a sustained 100 Mbps,
 the transfer alone takes about 5 hours; at 500 Mbps, about 1 hour.
-Available peers determine actual speed. Read the live speed and ETA in
-the window. Checking files and preparing runtimes take additional time.
+Available peers determine actual speed. Follow the live speed and ETA.
+File checks, dependency setup and first-launch shaders take extra time.
 
-The game downloads into a GTA-VI-Game folder beside this setup folder,
-inside the torrent's named subfolder. The CMD prints the destination.
+The default download workspace is GTA-VI-Game beside this setup folder.
+The final game is inside the torrent's named subfolder. Setup prints it.
 
 To pause, press Ctrl+C once and let the downloader stop. Keep its files.
-Run Start-GTA-VI.cmd again from the same folder to resume. After a complete
-setup, the same CMD uses your saved installation and launches again.
+Run the same CMD again to resume. After setup completes, that CMD uses
+the saved complete game folder instead of downloading it again.
 
-If a step fails, setup stops and leaves its error visible. The CMD respects
-Windows' script policy. If Windows blocks PowerShell scripts, follow the
-specific script-policy section in docs/TROUBLESHOOTING.md; the full guide
-is also readable on the GitHub page below.
+Tequila's runtime, settings, data and caches are separate from Vodka.
+The preserved Vodka release is available here:
+https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0
 
-Repository and readable instructions:
-https://github.com/PyroOurson/GTA-VI
+The CMD respects Windows' existing PowerShell policy. If scripts are
+blocked, read the policy section in docs/TROUBLESHOOTING.md.
+No end-to-end gameplay test was performed in the package preparation
+environment. Read docs/VALIDATION.md for the actual checks and scope.
 
-Detailed installation: docs/INSTALLATION.md
-Download help: docs/TROUBLESHOOTING.md
-Completed validation: docs/VALIDATION.md
-Component licenses: NOTICE.md and docs/LICENSING.md
+Full instructions: README.md and docs/INSTALLATION.md
+Help: docs/TROUBLESHOOTING.md
+Licenses: NOTICE.md and docs/LICENSING.md
+Repository: https://github.com/PyroOurson/GTA-VI

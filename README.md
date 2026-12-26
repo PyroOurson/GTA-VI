@@ -2,50 +2,59 @@
 
 ### Windows GTA-VI Porting
 
-## [Download the FULL Windows setup package](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip)
+## [Download the Windows setup package](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip)
 
-**Extract `GTA_VI_Windows_Setup.zip` on the drive you want to use, then double-click `Start-GTA-VI.cmd`. Plan for at least 250 GB of free space on the download drive.**
+**Extract `GTA_VI_Windows_Setup.zip`, open the extracted folder, and double-click `Start-GTA-VI.cmd`. Keep the window open while setup downloads the data, prepares Tequila and launches.**
 
-Use this named release asset. GitHub's **Code → Download ZIP** and automatic **Source code** archives do not include the supplied executable and torrent inputs.
+This release uses **Tequila v0.7.1 in Classic mode** for **Windows 10/11 x64 with an NVIDIA RTX GPU**. AMD Radeon, Intel Arc and integrated-only graphics configurations are not supported by this Tequila release. The [upstream README](https://github.com/recompdev/tequila/blob/v0.7.1/README.md) defines the hardware requirements.
 
-The complete setup package includes the supplied game executable and torrent descriptor, the selected [VODKA](https://github.com/skuza-oss/vodka) Windows release, and VODKA's matching source archive. Double-click `Start-GTA-VI.cmd` to download or resume the game data, prepare the required runtimes, save the configuration and launch.
-
-| Platform | Game-data download | Included runtime | Starting profile |
+| Package | Runtime | Downloaded game data | Starting profile |
 | --- | --- | --- | --- |
-| Windows 10/11, 64-bit | 223.88 GB across 108 files | VODKA v0.8.1, with matching source | Series S, 2560 × 1440, 60 FPS cap |
+| Toolkit v0.4.0 | Tequila v0.7.1, Classic | 223.88 GB across 108 files | Series S, 2560 × 1440, 60 FPS cap |
 
-Keep an internet connection available. The terminal shows download progress, speed and estimated time remaining. Windows must permit the PowerShell scripts to run; [script-policy help](docs/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) explains the startup requirement.
+The named release ZIP includes the setup scripts, supplied executable and torrent descriptor, Tequila's portable Windows package, its matching source archive and these guides. Internet access is needed for the game-data transfer and additional runtime components. GitHub's **Code → Download ZIP** and automatic **Source code** archives do not include the supplied input pair.
 
-[Quick start](#quick-start) · [Download time](#how-long-will-the-download-take) · [Commands](#commands) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [AI guide](docs/AI_GUIDE.md) · [Licensing](docs/LICENSING.md)
+**Want the Vodka package?** [The preserved v0.3.0 release](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0) and its [original ZIP](https://github.com/PyroOurson/GTA-VI/releases/download/v0.3.0/GTA_VI_Windows_Setup.zip) remain available.
 
-See the [validation record](docs/VALIDATION.md) for completed checks and their scope.
+[Quick start](#quick-start) · [Requirements](#requirements) · [Download time](#how-long-will-the-download-take) · [Existing installations](#using-an-existing-installation) · [Troubleshooting](docs/TROUBLESHOOTING.md) · [AI guide](docs/AI_GUIDE.md)
 
 ## Quick start
 
-### 1. Download and extract the setup package
+### 1. Download and extract
 
-Download **`GTA_VI_Windows_Setup.zip`** from the [release page](https://github.com/PyroOurson/GTA-VI/releases/latest), then use **Extract All** to unpack it on the drive you want to use. Open the extracted project folder containing `START-HERE.txt`, `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `README.md`, `inputs`, `bundled`, `config`, `scripts` and `third_party`.
+Get **`GTA_VI_Windows_Setup.zip`** from the [current release](https://github.com/PyroOurson/GTA-VI/releases/latest). Use Windows **Extract All** and open the extracted `GTA-VI` folder. Run the CMD from that folder, after extraction.
 
-The `inputs` folder contains `game_scarlett_master.exe` and `game-data.torrent`. The large game-data files are downloaded when you start the setup.
+The folder should contain `Start-GTA-VI.cmd`, `GTA-VI.ps1`, `START-HERE.txt`, `inputs`, `bundled`, `config`, `scripts` and `third_party`. The complete release's `inputs` folder contains:
 
-### 2. Choose a location with enough space
+- `game-data.torrent`
+- `game_scarlett_master.exe`
 
-By default, the download workspace is a folder named **`GTA-VI-Game` beside the extracted setup folder**. For example, if the setup is in `D:\Games\GTA-VI`, the workspace is `D:\Games\GTA-VI-Game`. The downloaded game sits inside the torrent's root subfolder within that workspace.
+Keep these files and folders together. You do not need to install Git, Rust, a compiler or qBittorrent.
 
-The data alone occupies **223.88 GB**, approximately **208.51 GiB**. Plan for **at least 250 GB free** as a starting allowance for the data, executable and tools; saved data and caches can grow. To use another drive, see [Choose a different download location](#choose-a-different-download-location).
+### 2. Choose a drive with enough space
 
-Keep the setup folder and its `inputs` together. Keep the managed download workspace in place when pausing or resuming.
+For a new download, allow **at least 250 GB free on the download drive**, plus space on your Windows user-profile drive for the tools, saved data and caches. An SSD is recommended. The data alone is **223,880,932,870 bytes**, approximately **223.88 GB / 208.51 GiB**. Caches can grow during use.
 
-### 3. Double-click Start-GTA-VI.cmd
+By default, setup downloads into **`GTA-VI-Game` beside the extracted setup folder**. For example, `D:\Games\GTA-VI` uses `D:\Games\GTA-VI-Game`. The final game folder is the torrent's named subfolder inside that workspace. Setup prints the actual path.
 
-Double-click **`Start-GTA-VI.cmd`**. It opens Windows PowerShell and runs the complete **Start** action:
+To select another download drive, open PowerShell in the extracted setup folder and run:
 
-1. Check the supplied input files against the recorded sizes and fingerprints.
-2. Prepare the pinned portable aria2 downloader automatically.
-3. Download or resume the torrent data, showing progress, speed and ETA.
-4. Check the downloaded data and place the supplied executable in the completed game folder.
-5. Install VODKA and any missing runtime components.
-6. Save the paths and launch settings, then start the game.
+```powershell
+.\GTA-VI.ps1 -Action Start -DownloadRoot 'E:\Games\GTA-VI-Game'
+```
+
+Use a new dedicated workspace or the same managed workspace from an interrupted transfer.
+
+### 3. Run Start-GTA-VI.cmd and wait
+
+Double-click **`Start-GTA-VI.cmd`**. The automatic workflow:
+
+1. Checks the selected setup inputs and platform requirements, then prepares Microsoft Visual C++ x64 if needed.
+2. Prepares the pinned portable **aria2** downloader.
+3. Downloads or resumes the 108 data files, showing progress, speed and estimated time remaining.
+4. Checks the transfer and places the supplied executable in the completed game folder.
+5. Installs the pinned Tequila package and prepares its selected graphics/input components.
+6. Saves the paths and starts Tequila in Classic mode.
 
 The equivalent PowerShell command is:
 
@@ -53,157 +62,113 @@ The equivalent PowerShell command is:
 .\GTA-VI.ps1 -Action Start
 ```
 
-No separate torrent-client installation or manual VODKA download is needed. Keep the terminal open to follow each stage. If a required stage fails, the workflow stops and leaves the error visible.
+Keep the console open. If the official Microsoft Visual C++ installer asks for approval, confirm its Microsoft publisher; if it requires a restart, restart Windows and run the same CMD again. If a required stage fails, setup stops and leaves the error visible. The CMD respects the computer's PowerShell policy; see [script-policy help](docs/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) if Windows blocks it.
 
-### What you will see
-
-| Console stage | What is happening |
+| Stage | What the window shows |
 | --- | --- |
-| `[1/4] Downloading` | Preparing the downloader, receiving or checking data, and showing speed and ETA |
-| `[2/4] Preparing VODKA` | Checking the bundled runtime and preparing missing dependencies |
-| `[3/4] Saving` | Remembering the completed game folder and display settings |
-| `[4/4] Launching` | Starting VODKA with the selected game executable |
+| Downloading | Preparing aria2, checking existing data, receiving pieces, speed and ETA |
+| Preparing Tequila | Verifying and installing the runtime, then preparing missing dependencies |
+| Saving | Remembering the completed game folder and display settings |
+| Launching | Starting the Classic runner with the selected game executable |
 
-On a completed installation, stage 1 reports that it is using the saved complete folder. A file-checking phase can show disk activity before network transfer resumes. After preparation, Start prints the resolved game folder and the path to its saved settings.
+The first game start can take additional time to prepare shaders. Download completion and shader preparation are separate stages.
 
-If Windows reports that scripts are disabled, follow the [script-policy troubleshooting instructions](docs/TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled).
+### 4. Use the same CMD to play again
 
-### 4. Start again whenever you want to play
+Run **`Start-GTA-VI.cmd`** again. Once a complete game folder has been saved, it is reused without another full data download. Keep the completed game folder and local runtime data in place.
 
-Run **`Start-GTA-VI.cmd`** again. It uses the saved complete game folder, so a completed setup does not need another full data download.
-
-To launch directly from the saved configuration:
+To launch directly using saved configuration:
 
 ```powershell
 .\GTA-VI.ps1 -Action Launch
 ```
 
-The first launch can involve shader preparation. Keep the console open while playing; you can minimize it. Exit the game normally before closing that window.
+## Requirements
 
-For the advanced interactive menu:
+The [tagged Tequila README](https://github.com/recompdev/tequila/blob/v0.7.1/README.md) lists:
 
-```powershell
-.\GTA-VI.ps1 -Action Menu
-```
+| Component | Baseline for this package |
+| --- | --- |
+| Windows | Windows 10 or 11, x64, with current updates |
+| GPU | NVIDIA RTX with at least 8 GB VRAM; AMD Radeon and Intel Arc are unsupported |
+| CPU | AVX2 / x86-64-v3; upstream entry configuration is 6 cores and 12 threads |
+| System memory | 16 GB minimum stated by upstream; 32 GB recommended |
+| Storage | SSD recommended; at least 250 GB free on the download drive as a starting allowance |
+| Shell | 64-bit Windows PowerShell 5.1 or newer, with local scripts permitted by the device's policy |
+| Connection | Internet access for the data transfer and selected runtime downloads |
 
-The menu and individual commands let you inspect a folder, prepare tools or change settings separately. `Start` performs the whole workflow; `Setup` on its own prepares tools and settings without launching.
+A Windows version alone does not establish game compatibility. Drivers, CPU instruction support, GPU features and available memory also matter.
+
+The **60 FPS setting is a cap**, not a promised frame rate. The included Series S / 1440p profile is a starting configuration. After a successful start, change one setting at a time.
+
+The upstream v0.7.0 notes state that the build was **not tested on RTX 50 or low-memory cards**; the v0.7.1 release does not establish testing on every such configuration. This package has not been gameplay-tested on an RTX 5080. See the [upstream notes](https://github.com/recompdev/tequila/releases/tag/v0.7.0) and [our validation scope](#validation-scope).
 
 ## How long will the download take?
 
-The torrent payload is **223,880,932,870 bytes**, or **223.88 GB**. The table shows the theoretical minimum transfer time if the stated payload rate is sustained for the whole download.
+These are theoretical minimum transfer times for the **223.88 GB payload** at a sustained payload rate. File checks, dependency setup and shader preparation add time.
 
-| Sustained payload rate | Equivalent speed | Minimum download time |
+| Sustained rate | Approximate payload speed | Minimum transfer time |
 | ---: | ---: | ---: |
-| 25 Mbps | 3.125 MB/s | 19 h 54 min 02 s |
-| 50 Mbps | 6.25 MB/s | 9 h 57 min 01 s |
-| 100 Mbps | 12.5 MB/s | 4 h 58 min 30 s |
-| 250 Mbps | 31.25 MB/s | 1 h 59 min 24 s |
-| 500 Mbps | 62.5 MB/s | 59 min 42 s |
-| 1,000 Mbps | 125 MB/s | 29 min 51 s |
+| 25 Mbps | 3.125 MB/s | 19 h 54 min |
+| 50 Mbps | 6.25 MB/s | 9 h 57 min |
+| 100 Mbps | 12.5 MB/s | 4 h 59 min |
+| 250 Mbps | 31.25 MB/s | 1 h 59 min |
+| 500 Mbps | 62.5 MB/s | 1 hour |
+| 1,000 Mbps | 125 MB/s | 30 min |
 
-Actual time depends on available BitTorrent peers, their upload speeds, your connection and disk activity. The live ETA changes with the measured transfer speed. Checking files, preparing runtimes and first-launch processing take additional time.
+This setup uses **aria2, not qBittorrent**. The toolkit sets no fixed download-speed cap. Actual speed depends on peers, their upload capacity, your connection and storage. A faster CPU or graphics card cannot create unavailable peer bandwidth. Follow the live speed and ETA in the console.
 
-### Pause and resume
+To pause, press **Ctrl+C once** and let the downloader stop. Leave its partial files and state in place, then run the same CMD to resume. A verification pass can show disk activity before network traffic increases. During transfer, BitTorrent can exchange pieces with peers; the configured workflow stops seeding when the download completes. [Download troubleshooting](docs/TROUBLESHOOTING.md#the-data-download-is-stalled-or-has-no-eta) explains stalled transfers.
 
-Press **Ctrl+C once** to stop an active transfer, and allow the downloader to close. Run **`Start-GTA-VI.cmd` again to resume**. The toolkit remembers the pending download location and input paths, including a custom `DownloadRoot`. Existing data is checked and reused. Keep the partial files and download state together in that workspace.
+## Using an existing installation
 
-Closing the console interrupts the job. If that happens, reopen the same setup and let it check the existing files before continuing. You can also repeat the same `-DownloadRoot` command explicitly. Avoid choosing a new workspace when you want to resume an existing transfer.
-
-During a BitTorrent transfer the client can exchange pieces with peers. The configured workflow stops seeding when the download is complete. If no peers are available, the transfer can wait without a useful completion estimate; see [download troubleshooting](docs/TROUBLESHOOTING.md#the-data-download-is-stalled-or-has-no-eta).
-
-## What is included
-
-The complete release asset brings the startup scripts, supplied input files, VODKA package, matching VODKA source, guides and tests together. The startup process prepares the small portable downloader and additional runtime components automatically.
-
-| Component | How it is supplied |
-| --- | --- |
-| This project's setup scripts and guides | Included in the repository under MIT |
-| Supplied game executable and torrent descriptor | Included in the full release asset under `inputs/` |
-| Game data: 108 files, 223.88 GB | Downloaded or resumed from the included torrent on first use |
-| Portable aria2 downloader | Downloaded from its pinned official release when first needed; see [Downloader](docs/DOWNLOADER.md) |
-| VODKA compatibility runtime and launcher | Included unchanged in `bundled/vodka-win64-v0.8.1.zip` |
-| Published VODKA checksum document | Included in `bundled/vodka-v0.8.1-SHA256SUMS.txt` and checked against its own recorded fingerprint |
-| All 1,399 VODKA source files, build files and upstream notices | Included in `third_party/vodka-v0.8.1-source.zip`; see [upstream provenance](docs/UPSTREAM.md) |
-| Direct3D, DLSS, Streamline and SDL3 components | Installed by the verified upstream runtime helper, subject to their own terms |
-| Graphics driver and Windows updates | Managed through NVIDIA and Windows, outside this project |
-
-The complete game-data payload is obtained during setup rather than stored inside the release ZIP. The source repository contains the toolkit and its open-source materials; use the named full release asset for the supplied input files.
-
-### Repository map
-
-| Path | What it is for |
-| --- | --- |
-| `START-HERE.txt` | Short instructions for the extracted release package |
-| `Start-GTA-VI.cmd`, `GTA-VI.ps1` and `scripts/` | Automatic start workflow, download handling, checks and launcher |
-| `inputs/` in the full release | Supplied executable and torrent descriptor |
-| `bundled/` | The pinned official Windows release archive |
-| `third_party/` | The complete matching upstream source ZIP, accessible GPL license and provenance |
-| `config/upstream.json` | The expected release version, download location, size and fingerprint |
-| `config/downloader.json` | The pinned portable downloader and its package details |
-| `config/game-inputs.json` | Expected input sizes, fingerprints and data-download size |
-| `docs/` | Installation, troubleshooting, AI guidance, licensing and provenance |
-| `tests/` and `.github/` | Toolkit validation and repository maintenance |
-
-The bundled source ZIP contains the full versioned source snapshot, including its original licenses and build files. Extract it to a separate working folder when you or an AI assistant want to inspect or build VODKA. The extracted top-level folder is `vodka-da4549a766325faecbd58d7c0b830b1614d2b44b`. Git history stays in the linked upstream repository. Normal setup uses the prebuilt Windows package and does not need the source ZIP to be extracted or compiled.
-
-## Requirements
-
-The upstream project documents Windows 10 or 11 x64, an AVX2-capable CPU and a supported Direct3D 12 GPU. Its stated GPU baseline is NVIDIA RTX or AMD RX 6000 and newer, with at least 8 GB of VRAM; AMD support remains experimental. Check the [current upstream requirements](https://github.com/skuza-oss/vodka#requirements) for additional driver and graphics-feature requirements.
-
-You also need PowerShell 5.1 or newer, permission to run local scripts under your computer's policy, internet access for downloading and setup, and a download drive with at least 250 GB free as a starting allowance. Use a 64-bit PowerShell session on Windows. The CMD entry point selects Windows PowerShell automatically; it does not override a policy that blocks scripts.
-
-For an RTX 5080 and Ryzen 9 9950X3D2, start with the included **1440p / 60 FPS cap / Series S** configuration. Once the game has launched, adjust one setting at a time. The frame-rate setting controls the cap; actual performance depends on the game build, driver and graphics settings.
-
-## Commands
-
-Run commands from the directory containing `GTA-VI.ps1`. Use quotes around paths that contain spaces.
-
-| Action | Purpose | Starts the game? |
-| --- | --- | --- |
-| `Start` | Download or reuse game data, prepare tools and settings, then launch | Yes |
-| `Menu` | Open the advanced interactive menu | Depending on the action selected |
-| `Check` | Inspect the supplied game-folder layout and report basic checks | No |
-| `Install` | Verify and extract bundled VODKA, or download it if both bundle files are absent | No |
-| `Runtimes` | Execute the verified upstream helper to prepare dependencies | No |
-| `Configure` | Save the chosen game path and launch settings | No |
-| `Setup` | Install VODKA, prepare runtimes and configure the game path | No |
-| `Launch` | Verify the installed package and invoke its command-line runner | Yes |
-| `Launcher` | Open the VODKA graphical launcher | Opens its interface |
-| `Doctor` | Print a limited diagnostic summary as JSON | No |
-
-### Check the folder before setup
-
-```powershell
-.\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
-```
-
-The check looks for the expected files and a basic executable header, reports missing items, and prints an executable fingerprint for comparing versions. Use its output to confirm that you selected the right folder before installation.
-
-### Choose a different download location
-
-```powershell
-.\GTA-VI.ps1 -Action Start -DownloadRoot 'E:\Games\GTA-VI-Game'
-```
-
-Replace the example with a path on your own drive. Choose a new dedicated workspace, or the same managed workspace from an earlier interrupted transfer. `DownloadRoot` is the workspace containing the torrent's root folder; it is not the folder of an unrelated existing game installation.
-
-### Use an existing complete game folder
+### Use a completed game folder
 
 ```powershell
 .\GTA-VI.ps1 -Action Start -GamePath 'D:\Games\GTA6'
 ```
 
-Select the folder directly containing `game_scarlett_master.exe`, files such as `appdata0.rpf`, and the `data` directory. This route uses that completed folder, prepares the runtime and launches without downloading the torrent payload.
+Choose the folder directly containing `game_scarlett_master.exe`, `appdata0.rpf` and the `data` directory. This route prepares Tequila around those existing files and skips the full torrent transfer.
 
-### Preview the start workflow
+### Keep Vodka available
+
+The [Vodka release v0.3.0](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0) is preserved with its own download. Extract the new Tequila package into a separate setup folder. Tequila receives a separate runtime installation and separate settings, data and cache paths.
+
+When no Tequila configuration exists, the toolkit can read the old setup's saved game location and display preferences. It does not use the old Vodka runtime folder as a Tequila installation or overwrite the old settings file. A compatible managed partial download can also be resumed using its recorded paths.
+
+Game progress belongs to the runtime's save area, separately from the downloaded game files. Existing Vodka saves are preserved. If you want to transfer progress, keep a backup and use the launcher's save-import interface for the intended source and destination; do not overwrite entire data or cache directories between engines.
+
+## Commands
+
+Run these from the extracted setup folder. Put paths containing spaces in quotes.
+
+| Action | Purpose | Starts the game? |
+| --- | --- | --- |
+| `Start` | Download or reuse data, prepare Tequila, save configuration and launch | Yes |
+| `Menu` | Open the advanced interactive menu | Depends on the selected action |
+| `Check` | Inspect the expected game-folder layout and basic executable header | No |
+| `Install` | Verify and install the pinned Tequila package | No |
+| `Runtimes` | Prepare the selected official runtime components | No |
+| `Configure` | Save the game path and display choices | No |
+| `Setup` | Install Tequila, prepare runtimes and save configuration | No |
+| `Launch` | Verify the installed package and invoke Classic mode | Yes |
+| `Launcher` | Open Tequila's graphical interface | Opens the interface |
+| `Doctor` | Print a limited local diagnostic summary | No |
+
+Preview the automatic workflow without network activity, file writes or process launches:
 
 ```powershell
 .\GTA-VI.ps1 -Action Start -DryRun
 ```
 
-Dry-run mode describes the intended operation without network activity, file writes or process launches. It is useful when checking paths or asking an AI assistant to review the workflow.
+Inspect a game folder or prepare it without launching:
 
-### Save your preferred starting settings
+```powershell
+.\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
+.\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
+```
+
+Save display choices:
 
 ```powershell
 .\GTA-VI.ps1 -Action Configure `
@@ -213,79 +178,66 @@ Dry-run mode describes the intended operation without network activity, file wri
     -Console 'series-s'
 ```
 
-Use `1920x1080`, `2560x1440` or `3840x2160` for resolution, a frame-rate cap from 30 to 240, and `series-s` or `series-x` for the console profile. The normal launch path keeps native mods disabled for a consistent starting configuration.
+Accepted resolutions are `1920x1080`, `2560x1440` and `3840x2160`; the frame-rate cap is 30 through 240; the console profile is `series-s` or `series-x`.
 
-### Open the graphical launcher
+For the graphical interface:
 
 ```powershell
 .\GTA-VI.ps1 -Action Launcher
 ```
 
-The graphical launcher has its own settings. If you use it to change configuration or update VODKA, read [Included runtime and settings](#included-runtime-and-settings). The wrapper's saved settings and the GUI's settings should not be assumed to synchronize automatically.
+The GUI requires Microsoft WebView2 and manages its own preferences. The CMD launch path uses the separate command-line engine and does not require WebView2. The toolkit selects **Classic mode** explicitly and keeps mods disabled for its launch path. Tequila's optional experimental Native renderer is outside this automatic setup flow.
+
+## What is included
+
+| Component | Delivery |
+| --- | --- |
+| Original setup scripts, guides and tests | Included under the repository's MIT license |
+| Supplied executable and torrent descriptor | Included in the named release ZIP under `inputs/` |
+| Tequila v0.7.1 Windows package | `bundled/tequila-win64-v0.7.1.zip` |
+| Published Tequila checksums | `bundled/tequila-v0.7.1-SHA256SUMS.txt` |
+| Matching Tequila source and notices | `third_party/tequila-v0.7.1-source.zip` and accompanying license/provenance files |
+| aria2 portable downloader | Downloaded automatically from its pinned upstream package when needed |
+| Microsoft Visual C++ x64 | Prepared from the reviewed official redistributable when missing or too old; approval/restart may be required |
+| Microsoft Direct3D 12, NVIDIA DLSS and Streamline, SDL3 | Prepared by the verified upstream helper using an explicit component selection |
+| 108 game-data files | Downloaded from the supplied torrent, or reused from an existing complete folder |
+
+The game-data payload is obtained during setup. Keep the included upstream archives intact; their licenses, shaders, helper scripts and build sources are part of the package. [Upstream provenance](docs/UPSTREAM.md) records the exact version, source commit and fingerprints. [Downloader provenance](docs/DOWNLOADER.md) records aria2 separately.
 
 ## Where files are stored
 
-The default layout keeps the active installation and personal configuration outside the repository:
-
-| Location | Contents |
+| Default location | Contents |
 | --- | --- |
-| `%LOCALAPPDATA%\GTA-VI-Setup\settings.json` | Your selected paths and launch settings |
-| `%LOCALAPPDATA%\GTA-VI-Setup\pending-download.json` | The active download workspace and input paths used for automatic resume |
-| `%LOCALAPPDATA%\GTA-VI-Setup\versions\v0.8.1` | The pinned VODKA installation |
-| `GTA-VI-Game` beside the setup folder, or your chosen `-DownloadRoot` | Managed download state and the torrent's game-data subfolder |
-| Your chosen `-GamePath`, when supplied | An existing complete game folder |
-| `%LOCALAPPDATA%\larp\data` by default | VODKA's runtime data, including its settings/save area |
-| `%LOCALAPPDATA%\larp\cache` by default | VODKA's generated cache data |
+| `%LOCALAPPDATA%\GTA-VI-Setup\tequila-settings.json` | Tequila setup paths and display preferences |
+| `%LOCALAPPDATA%\GTA-VI-Setup\tequila-pending-download.json` | Paths for the current Tequila transfer and automatic resume |
+| `%LOCALAPPDATA%\GTA-VI-Setup\versions\tequila\v0.7.1` | Pinned Tequila installation |
+| `%LOCALAPPDATA%\GTA-VI-Setup\tequila\data` | Tequila runtime data and per-title save/settings area |
+| `%LOCALAPPDATA%\GTA-VI-Setup\tequila\cache` | Tequila's generated cache |
+| `GTA-VI-Game` beside the setup folder | Managed download workspace and the torrent's game subfolder |
+| Your explicit `-GamePath` | An existing complete game folder |
 
-For the supplied torrent, the game subfolder is named `GTA6.Xbox.v1.0.2.1-CYBERLEEK`. With the example setup location above, the completed game is in `D:\Games\GTA-VI-Game\GTA6.Xbox.v1.0.2.1-CYBERLEEK`. Start prints the actual location used on your computer.
+The current torrent's game subfolder is `GTA6.Xbox.v1.0.2.1-CYBERLEEK`. The toolkit prints the resolved path after preparation. Its pending-transfer record is removed after completed configuration is saved. Old Vodka settings and pending-transfer records remain separate.
 
-The pending-download record is retained while preparation is incomplete and removed after the completed configuration is saved. The toolkit retains the VODKA archive locally as `.gta-vi-upstream.zip` for package checks; keep it in the runtime installation directory.
+`-InstallRoot` can select another dedicated runtime directory. Choose a new path and let the toolkit create it, or use an intact matching installation created by this toolkit. Keep it separate from the setup and game folders. The installed `.gta-vi-upstream.zip` is retained for verification and should stay in place.
 
-The `-InstallRoot` option lets you choose another installation directory. The simplest approach is to pass it to `Setup` along with `-GamePath`, so the same directory is used and saved throughout. Choose a new folder path and let the toolkit create it, or reuse an intact installation previously created by this toolkit. An arbitrary existing folder, even an empty one, is not silently overwritten.
+## Package verification and updates
 
-`settings.json` remembers the paths and display settings used by the toolkit; it is separate from game progress. VODKA controls its own saves and caches. Its [documented data and cache defaults](https://github.com/skuza-oss/vodka/blob/v0.8.1/README.md) can be overridden by existing portable folders or environment settings. The graphical launcher's **Settings → Launcher → Folders** page shows its configured locations.
+[`config/upstream.json`](config/upstream.json), [`config/downloader.json`](config/downloader.json), [`config/vcredist.json`](config/vcredist.json) and [`config/game-inputs.json`](config/game-inputs.json) record the selected packages, Microsoft prerequisite and input files. The toolkit checks the paired Tequila archive and checksum document before extraction and checks packaged files before execution. A partial or altered bundle stops setup. If both Tequila bundle files are absent, installation can retrieve the same pinned release from its documented upstream source.
 
-Keep the completed game folder and runtime data in place between launches. Closing the setup window does not remove them. Review these locations before manually removing a setup folder or runtime installation.
+The installed runtime stays pinned to **Tequila v0.7.1**. Updating that installation through the upstream GUI can make its files differ from this toolkit's manifest. Use a separate installation for a different runtime version, or install a reviewed complete toolkit update.
 
-## Package verification
+## Validation scope
 
-The expected VODKA package is recorded in [`config/upstream.json`](config/upstream.json), the portable downloader in [`config/downloader.json`](config/downloader.json), and the supplied input files in [`config/game-inputs.json`](config/game-inputs.json). Input and tool checks run before those files are used. The torrent downloader checks data integrity and reuses existing pieces when resuming.
-
-If both bundled files are absent, installation downloads the same pinned release from upstream. If only one is present or either file differs from the expected package, installation reports the problem. Before starting the runner or its runtime helper, the toolkit also compares relevant installed files with the retained archive. These checks help identify incomplete transfers and changes to the installed package.
-
-For a mismatch, follow [Troubleshooting](docs/TROUBLESHOOTING.md#a-checksum-or-package-check-fails). The [security policy](SECURITY.md) covers reporting, and [upstream provenance](docs/UPSTREAM.md) records the exact source and release files.
-
-## Included runtime and settings
-
-This toolkit uses **VODKA v0.8.1**. Keeping the release fixed makes installations and package checks reproducible.
-
-An update through the upstream launcher can change files inside its installation directory. The toolkit will then report that they differ from its selected package. Keep different runtime versions in separate directories, or update the toolkit's complete package when a new supported release is available.
-
-Keep the runtime archive and its matching source together when maintaining the package. The advanced graphical launcher manages its own settings; the toolkit's saved configuration controls the command-line launch path.
+[Validation](docs/VALIDATION.md) records the checks actually completed and their environments. Package fingerprints, source review and synthetic setup tests support the behavior they inspect. They do **not** establish a clean malware scan, compatibility with every PC or a successful game session. No complete game download or end-to-end gameplay test was performed for this package in the preparation environment. Tequila's [release notes](https://github.com/recompdev/tequila/releases/tag/v0.7.1) and [issue reports](https://github.com/recompdev/tequila/issues) remain relevant for engine-specific problems.
 
 ## If something goes wrong
 
-Start with the first error printed in the terminal. Common causes include missing release inputs, a drive with insufficient free space, unavailable torrent peers, a blocked component download, an incorrect game-folder path or a changed runtime installation.
-
-Run:
-
-```powershell
-.\GTA-VI.ps1 -Action Doctor
-```
-
-Then consult [Troubleshooting](docs/TROUBLESHOOTING.md). When asking for help, include the action you ran, the error text, the toolkit and upstream versions, Windows version, CPU, GPU and RAM. `Doctor` prints a local diagnostic report; review any personal paths in logs before sharing them.
+Keep the first error and the stage that failed. Run `-Action Doctor`, review its local output, and use [Troubleshooting](docs/TROUBLESHOOTING.md). Include the toolkit/runtime versions, Windows version, CPU, GPU, RAM and a short error excerpt when requesting help. A detection or failed fingerprint check should be investigated before execution continues.
 
 ## For AI assistants and contributors
 
-Begin with [`AGENTS.md`](AGENTS.md) and the [AI guide](docs/AI_GUIDE.md). They explain the command interface, local settings, verification steps and maintenance workflow. Keep proposed changes reviewable and preserve the user's game files and saves.
-
-See [Contributing](CONTRIBUTING.md) for the development workflow, [Sources](docs/SOURCES.md) for upstream references and [Validation](docs/VALIDATION.md) for completed checks and their results.
+Read [`AGENTS.md`](AGENTS.md), the [AI guide](docs/AI_GUIDE.md) and the relevant implementation before changing behavior. [Contributing](CONTRIBUTING.md) covers development, [Publishing](docs/PUBLISHING.md) covers release packaging, and [Sources](docs/SOURCES.md) lists primary references.
 
 ## License and acknowledgments
 
-The original setup code and documentation in this repository are offered under the [MIT License](LICENSE), copyright 2026 PyroOurson. The license text and copyright notice are included in the repository. See [GitHub's MIT guidance](https://choosealicense.com/licenses/mit/) for how it is applied.
-
-The included VODKA source and release retain the [upstream GPL license](third_party/VODKA-LICENSE.txt) and all accompanying notices; the upstream workspace declares `GPL-3.0-or-later`. Other downloaded components retain their publishers' terms. Details are in [Licensing](docs/LICENSING.md), [Notices](NOTICE.md) and [upstream provenance](docs/UPSTREAM.md).
-
-Thank you to VODKA's maintainers and the upstream projects whose work makes the compatibility layer possible.
-
+The original toolkit code, tests and documentation use the [MIT License](LICENSE), copyright 2026 PyroOurson. Tequila retains **GPL-3.0-or-later** and its component notices, including credit to VODKA and the other projects listed in its [attribution](https://github.com/recompdev/tequila/blob/v0.7.1/ATTRIBUTION.md). The matching source and [GPL text](third_party/TEQUILA-LICENSE.txt) are included. Vendor components and game content retain their own terms. See [Licensing](docs/LICENSING.md) and [Notices](NOTICE.md).

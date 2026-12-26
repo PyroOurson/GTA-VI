@@ -1,20 +1,22 @@
 # Third-party notices
 
-This repository combines original setup tooling with an unchanged upstream VODKA source archive and its prebuilt Windows release. The root MIT license covers the original toolkit code, tests and documentation. VODKA and the components downloaded during setup retain their respective licenses and notices.
+This repository combines original setup tooling with Tequila's unchanged source archive and prebuilt Windows release. The root MIT license covers the original toolkit code, tests and documentation. Other components retain their own licenses and notices.
 
-| Project or publisher | Role | Authoritative source |
+| Project or publisher | Role | Source and notices |
 | --- | --- | --- |
-| VODKA / skuza-oss | Included compatibility runtime, launcher and matching source, v0.8.1; upstream workspace declares GPL-3.0-or-later | [Complete source ZIP](third_party/vodka-v0.8.1-source.zip), [included license](third_party/VODKA-LICENSE.txt), [pinned release](https://github.com/skuza-oss/vodka/releases/tag/v0.8.1) |
-| aria2 | Portable BitTorrent client downloaded automatically from upstream; GPL-2.0-or-later and component notices | [Downloader provenance](docs/DOWNLOADER.md), [source and license](https://github.com/aria2/aria2/tree/release-1.37.0) |
-| Microsoft | Direct3D runtime and, when needed by the GUI, WebView2 | [DirectX developer resources](https://devblogs.microsoft.com/directx/), [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) |
-| NVIDIA | DLSS and Streamline components selected by upstream | [NVIDIA developer](https://developer.nvidia.com/), [Streamline](https://github.com/NVIDIA-RTX/Streamline) |
-| SDL | Controller and platform support components selected by upstream | [SDL](https://www.libsdl.org/) |
+| Tequila / recompdev and contributors | Included v0.7.1 compatibility runtime, GUI and matching source; GPL-3.0-or-later | [Source ZIP](third_party/tequila-v0.7.1-source.zip), [GPL](third_party/TEQUILA-LICENSE.txt), [release](https://github.com/recompdev/tequila/releases/tag/v0.7.1), [attribution](https://github.com/recompdev/tequila/blob/v0.7.1/ATTRIBUTION.md) |
+| VODKA and other Tequila upstream projects | Code and fixes credited by Tequila | Tequila's preserved `ATTRIBUTION.md` and component notices |
+| aria2 | Automatically downloaded portable BitTorrent client; GPL-2.0-or-later | [Downloader provenance](docs/DOWNLOADER.md), [upstream source](https://github.com/aria2/aria2/tree/release-1.37.0) |
+| Microsoft | Visual C++ runtime, Direct3D runtime, and optional GUI's WebView2 | Applicable installer/package terms, [DirectX resources](https://devblogs.microsoft.com/directx/), [WebView2](https://developer.microsoft.com/en-us/microsoft-edge/webview2/) |
+| NVIDIA | Selected DLSS and Streamline components | [DLSS source/distribution](https://github.com/NVIDIA/DLSS), [Streamline](https://github.com/NVIDIA-RTX/Streamline), accompanying terms |
+| SDL | Controller and platform support | [SDL](https://www.libsdl.org/), accompanying license |
 
-The source snapshot is from commit `da4549a766325faecbd58d7c0b830b1614d2b44b`. Its original files and notices are preserved. The bundled Windows ZIP is the unchanged upstream release asset and retains its internal `LICENSE` and `licenses/` files. See [UPSTREAM.md](docs/UPSTREAM.md) for exact provenance and package hashes.
+The Tequila snapshot is from commit `2dc2158901de419991d1d2c8ff8d1de4b51bab73`. Its source files, build files, lockfiles, attribution and licenses remain in the source archive. The Windows archive retains its internal `LICENSE`, `ATTRIBUTION.md` and `licenses/` files. [UPSTREAM.md](docs/UPSTREAM.md) records exact fingerprints and import details.
 
-The repository includes all 1,399 upstream source files, build files and notices inside `third_party/vodka-v0.8.1-source.zip`. Extract that archive for inspection or source development. Keep the matching source and notices available alongside any redistribution of the binary package. Compiling the source requires the upstream toolchains and registry dependencies.
+Keep the matching source available with the binary package at no additional charge. Extract it into a separate work folder for inspection or source development. Building requires the upstream toolchains and registry dependencies.
 
-The verified upstream release and its runtime helper determine the additional runtime dependencies and versions. Setup downloads those components separately. Their accompanying notices and license files contain the applicable terms.
+The setup uses an explicit subset of the upstream dependency helper's components. Downloads retain their publishers' notices. The untouched upstream archive can contain optional components that the standard CMD workflow does not enable.
 
-GTA VI and related product names belong to their respective rights holders. The full release package contains the two input files supplied by the project owner, identified in `config/game-inputs.json`. The large game-data payload is downloaded separately. These inputs and game data retain their applicable proprietary rights; the original toolkit's MIT license does not license them.
+GTA VI and related product names belong to their respective rights holders. The full release contains the two owner-supplied input files identified by `config/game-inputs.json`; the large data payload is downloaded separately. The original toolkit's MIT license does not grant rights to proprietary game material.
 
+The [v0.3.0 Vodka release](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0) is preserved separately with its original runtime, source and notices.

@@ -55,4 +55,4 @@ __pycache__/
 !third_party/
 !third_party/**/
 !third_party/**
-!bundled/vodka-win64-v0.8.1.zip
+!bundled/tequila-win64-v0.7.1.zip

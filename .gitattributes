@@ -10,8 +10,9 @@
 LICENSE text eol=lf
 
 # Preserve the complete upstream snapshot and binary archive byte-for-byte.
-third_party/vodka/** -text
+third_party/tequila/** -text
 third_party/*.zip -text
-third_party/VODKA-LICENSE.txt -text
+third_party/TEQUILA-LICENSE.txt -text
+third_party/TEQUILA-ATTRIBUTION.md -text
 bundled/*.zip -text
-bundled/vodka-v0.8.1-SHA256SUMS.txt -text
+bundled/tequila-v0.7.1-SHA256SUMS.txt -text

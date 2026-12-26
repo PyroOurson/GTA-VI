@@ -20,12 +20,12 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'scripts\GtaViSetup.psm1') -Force -ErrorAction Stop
 $arguments = @{}
 foreach ($key in $PSBoundParameters.Keys) { $arguments[$key] = $PSBoundParameters[$key] }
 $arguments['Action'] = $Action
 $arguments['RepositoryRoot'] = $PSScriptRoot
 try {
+    Import-Module (Join-Path $PSScriptRoot 'scripts\GtaViSetup.psm1') -Force -ErrorAction Stop
     Invoke-GtaViAction @arguments
 }
 catch {

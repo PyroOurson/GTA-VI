@@ -2,7 +2,7 @@
 
 ## What this project verifies
 
-The toolkit verifies the pinned release archive, checksum document and selected packaged files before execution. It validates archive extraction paths and stores local configuration separately. The matching upstream source is included for review.
+The toolkit verifies the pinned release archive, checksum document and selected packaged files before execution. It validates archive extraction paths and stores local configuration separately. The matching upstream source is included for review. Tequila is pinned to v0.7.1; its upstream executables are unsigned, so their fingerprints identify reviewed release bytes rather than a publisher-signed executable. Selected vendor DLLs and installers retain their separate hash and publisher-signature checks.
 
 The game-folder check covers the expected file layout and executable header. The [validation record](docs/VALIDATION.md) lists the checks performed and the environments tested.
 
@@ -31,3 +31,9 @@ The toolkit does not upload game files or diagnostic reports. `Doctor` prints li
 
 Normal setup does not require changing antivirus, firewall or PowerShell execution-policy settings. The toolkit does not automatically elevate itself or tune system registry settings.
 
+
+## Current launch scope
+
+The automatic path selects Tequila Classic with mods disabled. It uses an explicit runtime component selection and separate data/cache roots. Do not switch to optional unlockers or unsigned component paths to resolve a setup error.
+
+The Microsoft Visual C++ redistributable can require its ordinary UAC approval and a Windows restart. This does not authorize blanket elevation of the toolkit or changes to system security settings.

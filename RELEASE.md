@@ -1,18 +1,25 @@
-# Windows setup package
+# GTA VI Windows Setup | Tequila
 
-Download `GTA_VI_Windows_Setup.zip` from the [current release](https://github.com/PyroOurson/GTA-VI/releases/latest), extract it to a drive with enough space, and run `Start-GTA-VI.cmd`.
+**Download `GTA_VI_Windows_Setup.zip`, extract it, and run `Start-GTA-VI.cmd`. Keep the window open while setup completes.**
 
-The automatic workflow checks the included input files, prepares a small portable downloader, downloads and verifies the game data, prepares VODKA and its required runtimes, saves the selected paths and launches. Run the CMD again to resume an interrupted download or use the saved installation.
+| Item | Included configuration |
+| --- | --- |
+| Toolkit | v0.4.0 |
+| Runtime | Tequila v0.7.1, Classic mode |
+| Platform | Windows 10/11 x64, NVIDIA RTX GPU |
+| Starting profile | Series S, 2560 × 1440, 60 FPS cap |
+| Game-data transfer | 223.88 GB across 108 files |
 
-The data download is **223,880,932,870 bytes**, approximately **223.88 GB**. Its progress display includes speed and estimated remaining time. Available peers determine the actual transfer rate. The [installation guide](docs/INSTALLATION.md) includes download-time estimates and storage details.
+The complete asset contains the startup scripts, supplied executable and torrent descriptor, the pinned Tequila Windows package, matching source, license notices and guides. The CMD prepares aria2, downloads or resumes the data, checks required files, prepares selected runtime components, remembers the completed game folder and launches. Run the same CMD to resume or play again.
 
-## Package contents
+Allow **at least 250 GB free on the download drive**, plus room for tools, saves and caches on the Windows user-profile drive. Tequila requires an AVX2 / x86-64-v3 CPU, an NVIDIA RTX GPU with at least 8 GB VRAM and at least 16 GB system memory; 32 GB is recommended. AMD Radeon and Intel Arc are unsupported by this release. Windows must permit the local PowerShell scripts to run. The official Microsoft Visual C++ prerequisite installer may request approval or a restart; restart if required and rerun the same CMD.
 
-- Original Windows setup and launch tools.
-- Pinned VODKA Windows runtime and its complete matching source archive.
-- The two owner-supplied input files recorded in `config/game-inputs.json`.
-- User and AI documentation, component notices and offline regression tests.
+The live progress display shows speed and ETA. The transfer alone takes about 5 hours at a sustained 100 Mbps or 1 hour at 500 Mbps; peer availability and disk activity can extend it. Shader preparation adds time on first launch.
 
-The source repository provides the original tools and VODKA archives. The full release ZIP also carries the owner-supplied inputs. aria2 and additional vendor runtimes are obtained automatically during setup.
+Use the named package above. GitHub's automatic source archives exclude the supplied executable and torrent input pair. The full game-data payload is downloaded during setup. aria2 and additional selected vendor components are also obtained during setup.
 
-See [Validation](docs/VALIDATION.md) for completed checks and [Licensing](docs/LICENSING.md) for component terms.
+**Vodka remains available:** [v0.3.0 release](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0) · [original Vodka package](https://github.com/PyroOurson/GTA-VI/releases/download/v0.3.0/GTA_VI_Windows_Setup.zip).
+
+[Installation](https://github.com/PyroOurson/GTA-VI/blob/v0.4.0/docs/INSTALLATION.md) · [Troubleshooting](https://github.com/PyroOurson/GTA-VI/blob/v0.4.0/docs/TROUBLESHOOTING.md) · [Validation](https://github.com/PyroOurson/GTA-VI/blob/v0.4.0/docs/VALIDATION.md) · [Licensing](https://github.com/PyroOurson/GTA-VI/blob/v0.4.0/docs/LICENSING.md)
+
+Package checks and synthetic setup tests do not establish successful gameplay. No complete game download or end-to-end game session was performed in the preparation environment. Tequila's [v0.7.0 notes](https://github.com/recompdev/tequila/releases/tag/v0.7.0) also identify untested RTX 50 configurations; this package does not promise a particular frame rate or compatibility with every Windows PC.

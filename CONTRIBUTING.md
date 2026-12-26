@@ -30,3 +30,7 @@ Describe the problem, the change, the resulting behavior and the validation perf
 
 For a potential security issue, follow `SECURITY.md` rather than posting sensitive details in a public issue.
 
+
+## Tequila and legacy compatibility
+
+Use the selected Classic CLI and explicit official component list. Keep Tequila runtime state separate from Vodka. Changes to migration must preserve legacy records and game saves, and must not reuse an old runtime path for a different engine. Preserve the archived v0.3.0 release and use permanent versioned links for its assets.
