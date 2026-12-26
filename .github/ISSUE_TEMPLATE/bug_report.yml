@@ -5,13 +5,13 @@ body:
   - type: markdown
     attributes:
       value: |
-        This tracker is for the setup toolkit. Please use VODKA's own issue tracker for rendering and game runtime bugs.
+        This tracker is for the setup toolkit. Please use Tequila's own issue tracker for rendering and game runtime bugs.
         Never attach game files, torrents, credentials, or unredacted personal paths.
   - type: input
     id: version
     attributes:
       label: Toolkit version or commit
-      placeholder: "0.1.0 or a commit ID"
+      placeholder: "0.4.0 or a commit ID"
     validations:
       required: true
   - type: dropdown
@@ -19,6 +19,7 @@ body:
     attributes:
       label: Action that failed
       options:
+        - Start
         - Check
         - Install
         - Runtimes
