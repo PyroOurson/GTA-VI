@@ -104,22 +104,22 @@ function New-StartFixture {
         TorrentPath = Join-Path $repo 'inputs/game-data.torrent'
         ExecutablePath = Join-Path $repo 'inputs/game_scarlett_master.exe'
         ToolArchive = Join-Path $base 'synthetic-downloader.zip'
-        RuntimeArchive = Join-Path $repo 'bundled/vodka-win64-v0.8.1.zip'
+        RuntimeArchive = Join-Path $repo 'bundled/tequila-win64-v0.7.1.zip'
     }
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'config'))
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'inputs'))
     [void][IO.Directory]::CreateDirectory((Join-Path $repo 'bundled'))
     $upstream = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'config/upstream.json') -Raw | ConvertFrom-Json
     New-TestZip $fixture.RuntimeArchive @(
-        @{ Path = 'vodka.exe'; Text = 'INERT TEST FIXTURE, NOT A PROGRAM' },
-        @{ Path = 'vodka-launcher.exe'; Text = 'INERT TEST FIXTURE, NOT A PROGRAM' },
+        @{ Path = 'tequila.exe'; Text = 'INERT TEST FIXTURE, NOT A PROGRAM' },
+        @{ Path = 'tequila-launcher.exe'; Text = 'INERT TEST FIXTURE, NOT A PROGRAM' },
         @{ Path = 'scripts/get-runtimes.ps1'; Text = "throw 'A test must mock the runtime execution boundary.'" },
         @{ Path = 'LICENSE'; Text = 'Synthetic fixture notice.' }
     )
     $upstream.archive.sha256 = Get-TestHash $fixture.RuntimeArchive
     $upstream.archive.sizeBytes = (Get-Item -LiteralPath $fixture.RuntimeArchive).Length
     $sums = Join-Path $repo $upstream.checksums.bundledPath
-    Write-TestText $sums ($upstream.archive.sha256 + "  vodka-win64.zip`n")
+    Write-TestText $sums ($upstream.archive.sha256 + "  tequila-win64.zip`n")
     $upstream.checksums.sha256 = Get-TestHash $sums
     Write-TestJson (Join-Path $repo 'config/upstream.json') $upstream
 
@@ -175,7 +175,7 @@ function New-SyntheticGame {
 function Set-SavedGame {
     param($Fixture)
     New-SyntheticGame $Fixture
-    Write-TestJson (Join-Path $Fixture.StateRoot 'settings.json') ([pscustomobject]@{
+    Write-TestJson (Join-Path $Fixture.StateRoot 'tequila-settings.json') ([pscustomobject]@{
         schemaVersion = 1
         gamePath = $Fixture.GamePath
         installRoot = $Fixture.InstallRoot
@@ -201,6 +201,11 @@ function Set-StartBoundaries {
         FailRuntimes = $false
         OmitRuntimeFiles = $false
         FailSave = $false
+        FailPreflight = $false
+        FailVisualCpp = $false
+        PreflightCalls = 0
+        GraphicsPreflightCalls = 0
+        VisualCppCalls = 0
         MismatchInventory = $false
         LastPlan = $null
     }
@@ -208,7 +213,17 @@ function Set-StartBoundaries {
         param($qa)
         $script:StartQa = $qa
         $script:StartQaOriginalSave = ${function:Save-GtaViConfiguration}
-        Set-Item Function:script:Assert-GtaViWindows -Value { }
+        Set-Item Function:script:Assert-GtaViWindows -Value {
+            param([switch]$RequireGraphics)
+            $script:StartQa.PreflightCalls++
+            if ($RequireGraphics) { $script:StartQa.GraphicsPreflightCalls++ }
+            if ($script:StartQa.FailPreflight) { throw 'SYNTHETIC_UNSUPPORTED_HARDWARE' }
+        }
+        Set-Item Function:script:Install-GtaViVisualCppRuntime -Value {
+            param([string]$RepositoryRoot)
+            $script:StartQa.VisualCppCalls++
+            if ($script:StartQa.FailVisualCpp) { throw 'SYNTHETIC_VISUAL_CPP_FAILURE' }
+        }
         Set-Item Function:script:Receive-GtaViPinnedFile -Value {
             param($Uri, $Destination, $ExpectedSha256, $ExpectedSize, $MaximumSize)
             $script:StartQa.NetworkCalls++
@@ -250,7 +265,11 @@ function Set-StartBoundaries {
             [void]$script:StartQa.Events.Add('runtimes')
             if ($script:StartQa.FailRuntimes) { throw 'SYNTHETIC_RUNTIME_FAILURE' }
             if (-not $script:StartQa.OmitRuntimeFiles) {
-                foreach ($relative in @('D3D12/D3D12Core.dll', 'dlss/nvngx_dlss.dll', 'streamline/sl.interposer.dll', 'SDL3.dll')) {
+                foreach ($relative in @(
+                    'D3D12/D3D12Core.dll', 'dlss/nvngx_dlss.dll', 'SDL3.dll',
+                    'streamline/sl.interposer.dll', 'streamline/sl.common.dll', 'streamline/sl.dlss_g.dll',
+                    'streamline/sl.reflex.dll', 'streamline/sl.pcl.dll', 'streamline/nvngx_dlssg.dll'
+                )) {
                     $path = Join-Path $InstallRoot $relative
                     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
                     [IO.File]::WriteAllText($path, 'INERT LIBRARY FIXTURE')
@@ -269,7 +288,7 @@ function Set-StartBoundaries {
             $script:StartQa.ProcessCalls++
             [void]$script:StartQa.Events.Add('launch')
             $script:StartQa.LastPlan = $Plan
-            $settings = Join-Path (Get-GtaViStateRoot) 'settings.json'
+            $settings = Join-Path (Get-GtaViStateRoot) 'tequila-settings.json'
             if (-not (Test-Path -LiteralPath $settings -PathType Leaf)) { throw 'Launch occurred before settings were saved.' }
             $saved = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
             if ($Plan.Arguments[1] -cne (Join-Path $saved.gamePath 'game_scarlett_master.exe')) {
@@ -305,6 +324,8 @@ try {
         Assert-Equal $before (Get-FixtureSnapshot $f.Base)
         Assert-Equal 0 $qa.Events.Count
         Assert-Equal 0 $qa.ImportCalls
+        Assert-Equal 0 $qa.PreflightCalls
+        Assert-Equal 0 $qa.VisualCppCalls
         Assert-Equal $location (Get-Location).Path
         Assert-Equal $resolution ([Environment]::GetEnvironmentVariable('LARP_RESOLUTION', 'Process'))
     }
@@ -320,6 +341,7 @@ try {
         Assert-Equal 0 $qa.NetworkCalls
         Assert-Equal 0 $qa.DataCalls
         Assert-Equal 0 $qa.ImportCalls
+        Assert-Equal 2 $qa.GraphicsPreflightCalls
         Assert-Equal '1920x1080' $qa.LastPlan.Environment.LARP_RESOLUTION
         Assert-Equal '75' $qa.LastPlan.Environment.LARP_FRAME_RATE
         Assert-Equal (Join-Path $f.GamePath 'game_scarlett_master.exe') $qa.LastPlan.Arguments[1]
@@ -338,6 +360,165 @@ try {
         Assert-Equal 0 $qa.NetworkCalls
     }
 
+    Test-Case 'Legacy Vodka settings import game and display options without reusing its installation or changing its files' {
+        $f = New-StartFixture
+        Set-SavedGame $f
+        $legacySettings = Join-Path $f.StateRoot 'settings.json'
+        [IO.File]::Move((Join-Path $f.StateRoot 'tequila-settings.json'), $legacySettings)
+        $legacyHash = Get-TestHash $legacySettings
+        Write-TestText (Join-Path $f.InstallRoot 'legacy-save.sav') 'KEEP VODKA SAVE'
+        $legacyInstallSnapshot = Get-FixtureSnapshot $f.InstallRoot
+        Remove-Item -LiteralPath (Join-Path $f.Repository 'inputs') -Recurse -Force
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Assert-Equal $legacyHash (Get-TestHash $legacySettings)
+        Assert-Equal $legacyInstallSnapshot (Get-FixtureSnapshot $f.InstallRoot)
+        $expectedInstall = Join-Path $f.StateRoot 'versions/tequila/v0.7.1'
+        Assert-Equal (Join-Path $expectedInstall 'tequila.exe') $qa.LastPlan.Executable
+        Assert-Equal '1920x1080' $qa.LastPlan.Environment.LARP_RESOLUTION
+        Assert-Equal '75' $qa.LastPlan.Environment.LARP_FRAME_RATE
+        Assert-Equal 'classic' $qa.LastPlan.Environment.LARP_ENGINE
+        Assert-Equal (Join-Path $f.StateRoot 'tequila/data') $qa.LastPlan.Environment.LARP_DATA_DIR
+        Assert-Equal (Join-Path $f.StateRoot 'tequila/cache') $qa.LastPlan.Environment.LARP_CACHE_DIR
+        Assert-Equal 0 $qa.DataCalls
+    }
+
+    Test-Case 'The optional GUI uses the same isolated Classic environment as the CMD launcher' {
+        $f = New-StartFixture
+        Set-SavedGame $f
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        & $script:CurrentModule {
+            Set-Item Function:script:Invoke-GtaViProcess -Value {
+                param($Plan)
+                $script:StartQa.ProcessCalls++
+                $script:StartQa.LastPlan = $Plan
+            }
+        }
+        Invoke-GtaViAction -Action Launcher -RepositoryRoot $f.Repository
+        Assert-Equal (Join-Path $f.InstallRoot 'tequila-launcher.exe') $qa.LastPlan.Executable
+        Assert-Equal 0 $qa.LastPlan.Arguments.Count
+        Assert-Equal 'classic' $qa.LastPlan.Environment.LARP_ENGINE
+        Assert-Equal (Join-Path $f.StateRoot 'tequila/data') $qa.LastPlan.Environment.LARP_DATA_DIR
+        Assert-Equal (Join-Path $f.StateRoot 'tequila/cache') $qa.LastPlan.Environment.LARP_CACHE_DIR
+        Assert-Equal $f.GamePath $qa.LastPlan.Environment.LARP_GAME_DIR
+    }
+
+    Test-Case 'New Tequila settings take priority and leave a malformed legacy settings file unread' {
+        $f = New-StartFixture
+        Set-SavedGame $f
+        $legacySettings = Join-Path $f.StateRoot 'settings.json'
+        Write-TestText $legacySettings '{ malformed legacy fixture'
+        $legacyHash = Get-TestHash $legacySettings
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Assert-Equal $legacyHash (Get-TestHash $legacySettings)
+        Assert-Equal (Join-Path $f.InstallRoot 'tequila.exe') $qa.LastPlan.Executable
+        Assert-Equal 1 $qa.ProcessCalls
+    }
+
+    Test-Case 'An explicit complete game recovers from malformed legacy settings without changing them' {
+        $f = New-StartFixture
+        New-SyntheticGame $f
+        $legacySettings = Join-Path $f.StateRoot 'settings.json'
+        $legacyPending = Join-Path $f.StateRoot 'pending-download.json'
+        Write-TestText $legacySettings '{ malformed legacy fixture'
+        Write-TestText $legacyPending '{ malformed legacy pending fixture'
+        $settingsHash = Get-TestHash $legacySettings
+        $pendingHash = Get-TestHash $legacyPending
+        Remove-Item -LiteralPath (Join-Path $f.Repository 'inputs') -Recurse -Force
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -GamePath $f.GamePath -InstallRoot $f.InstallRoot
+        Assert-Equal $settingsHash (Get-TestHash $legacySettings)
+        Assert-Equal $pendingHash (Get-TestHash $legacyPending)
+        Assert-Equal 0 $qa.DataCalls
+        Assert-Equal 1 $qa.ProcessCalls
+    }
+
+    Test-Case 'An explicit complete game can replace invalid Tequila settings with verified configuration' {
+        $f = New-StartFixture
+        New-SyntheticGame $f
+        Write-TestText (Join-Path $f.StateRoot 'tequila-settings.json') '{ malformed Tequila fixture'
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -GamePath $f.GamePath -InstallRoot $f.InstallRoot
+        $saved = Get-Content -LiteralPath (Join-Path $f.StateRoot 'tequila-settings.json') -Raw | ConvertFrom-Json
+        Assert-Equal $f.GamePath $saved.gamePath
+        Assert-Equal $f.InstallRoot $saved.installRoot
+        Assert-Equal 0 $qa.DataCalls
+        Assert-Equal 1 $qa.ProcessCalls
+    }
+
+    Test-Case 'Unsupported hardware stops before inputs, transfer, installers or state changes' {
+        $f = New-StartFixture
+        $qa = Set-StartBoundaries $f
+        $qa.FailPreflight = $true
+        $before = Get-FixtureSnapshot $f.Base
+        Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository } '*SYNTHETIC_UNSUPPORTED_HARDWARE*'
+        Assert-Equal $before (Get-FixtureSnapshot $f.Base)
+        Assert-Equal 0 $qa.Events.Count
+        Assert-Equal 0 $qa.VisualCppCalls
+    }
+
+    Test-Case 'A Visual C++ prerequisite failure prevents the large transfer and later stages' {
+        $f = New-StartFixture
+        $qa = Set-StartBoundaries $f
+        $qa.FailVisualCpp = $true
+        Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -DownloadRoot $f.DownloadRoot } '*SYNTHETIC_VISUAL_CPP_FAILURE*'
+        Assert-Equal 1 $qa.VisualCppCalls
+        Assert-Equal 0 $qa.NetworkCalls
+        Assert-Equal 0 $qa.DataCalls
+        Assert-Equal 0 $qa.RuntimeCalls
+        Assert-Equal 0 $qa.SaveCalls
+        Assert-Equal 0 $qa.ProcessCalls
+    }
+
+    Test-Case 'Custom transfer choices survive a prerequisite interruption and resume from the plain CMD action' {
+        $f = New-StartFixture
+        $inputRoot = Join-Path $f.Base 'Custom inputs & [6]'
+        [void][IO.Directory]::CreateDirectory($inputRoot)
+        $torrent = Join-Path $inputRoot 'selected.torrent'
+        $executable = Join-Path $inputRoot 'selected.exe'
+        [IO.File]::Move($f.TorrentPath, $torrent)
+        [IO.File]::Move($f.ExecutablePath, $executable)
+        $qa = Set-StartBoundaries $f
+        $qa.FailVisualCpp = $true
+        Assert-Rejects {
+            Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -DownloadRoot $f.DownloadRoot -TorrentPath $torrent -ExecutablePath $executable
+        } '*SYNTHETIC_VISUAL_CPP_FAILURE*'
+        $pending = Get-Content -LiteralPath (Join-Path $f.StateRoot 'tequila-pending-download.json') -Raw | ConvertFrom-Json
+        Assert-Equal $f.DownloadRoot $pending.downloadRoot
+        Assert-Equal $torrent $pending.torrentPath
+        Assert-Equal $executable $pending.executablePath
+        Assert-Equal 0 $qa.DataCalls
+        $qa.FailVisualCpp = $false
+        $qa.AllowDownloaderFetch = $true
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Assert-Equal 1 $qa.DataCalls
+        Assert-Equal (Join-Path $f.DownloadRoot 'Payload & [4]/game_scarlett_master.exe') $qa.LastPlan.Arguments[1]
+        Assert-Equal 1 $qa.ProcessCalls
+    }
+
+    Test-Case 'Legacy pending transfer resumes once and remains unchanged after Tequila completion' {
+        $f = New-StartFixture
+        $legacyPending = Join-Path $f.StateRoot 'pending-download.json'
+        $inputs = Get-Content -LiteralPath (Join-Path $f.Repository 'config/game-inputs.json') -Raw | ConvertFrom-Json
+        Write-TestJson $legacyPending ([pscustomobject]@{
+            schemaVersion=1; downloadRoot=$f.DownloadRoot; torrentPath=$f.TorrentPath; executablePath=$f.ExecutablePath; torrentSha256=$inputs.torrent.sha256
+        })
+        $legacyHash = Get-TestHash $legacyPending
+        $qa = Set-StartBoundaries $f
+        $qa.AllowDownloaderFetch = $true
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -InstallRoot $f.InstallRoot
+        Assert-Equal 1 $qa.DataCalls
+        Assert-Equal $legacyHash (Get-TestHash $legacyPending)
+        Assert-True (-not (Test-Path -LiteralPath (Join-Path $f.StateRoot 'tequila-pending-download.json')))
+        Assert-Equal (Join-Path $f.DownloadRoot 'Payload & [4]/game_scarlett_master.exe') $qa.LastPlan.Arguments[1]
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Assert-Equal 1 $qa.DataCalls
+        Assert-Equal 2 $qa.ProcessCalls
+        Assert-Equal $legacyHash (Get-TestHash $legacyPending)
+    }
+
     Test-Case 'Synthetic download installs a pinned downloader then copies, configures and launches' {
         $f = New-StartFixture
         $qa = Set-StartBoundaries $f
@@ -348,7 +529,7 @@ try {
         Assert-Equal 1 $qa.DataCalls
         $game = Join-Path $f.DownloadRoot 'Payload & [4]'
         Assert-Equal (Get-TestHash $f.ExecutablePath) (Get-TestHash (Join-Path $game 'game_scarlett_master.exe'))
-        $saved = Get-Content -LiteralPath (Join-Path $f.StateRoot 'settings.json') -Raw | ConvertFrom-Json
+        $saved = Get-Content -LiteralPath (Join-Path $f.StateRoot 'tequila-settings.json') -Raw | ConvertFrom-Json
         Assert-Equal $game $saved.gamePath
         $toolParent = Join-Path $f.StateRoot 'downloaders'
         Assert-Equal 0 @(Get-ChildItem -LiteralPath $toolParent -Directory -Force | Where-Object { $_.Name -like '.aria2-stage-*' }).Count
@@ -403,27 +584,27 @@ try {
         Assert-True (-not (Test-Path -LiteralPath $f.InstallRoot))
     }
 
-    Test-Case 'A changed VODKA package prevents runtime execution, save and launch' {
+    Test-Case 'A changed Tequila package prevents runtime execution, save and launch' {
         $f = New-StartFixture
         Set-SavedGame $f
-        $before = Get-TestHash (Join-Path $f.StateRoot 'settings.json')
+        $before = Get-TestHash (Join-Path $f.StateRoot 'tequila-settings.json')
         [IO.File]::AppendAllText($f.RuntimeArchive, 'changed')
         $qa = Set-StartBoundaries $f
         Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository }
         Assert-Equal 0 $qa.Events.Count
-        Assert-Equal $before (Get-TestHash (Join-Path $f.StateRoot 'settings.json'))
+        Assert-Equal $before (Get-TestHash (Join-Path $f.StateRoot 'tequila-settings.json'))
     }
 
     Test-Case 'A runtime execution failure preserves settings and prevents launch' {
         $f = New-StartFixture
         Set-SavedGame $f
-        $before = Get-TestHash (Join-Path $f.StateRoot 'settings.json')
+        $before = Get-TestHash (Join-Path $f.StateRoot 'tequila-settings.json')
         $qa = Set-StartBoundaries $f
         $qa.FailRuntimes = $true
         Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository } '*SYNTHETIC_RUNTIME_FAILURE*'
         Assert-Equal 'runtimes' ($qa.Events -join ',')
         Assert-Equal 0 $qa.ProcessCalls
-        Assert-Equal $before (Get-TestHash (Join-Path $f.StateRoot 'settings.json'))
+        Assert-Equal $before (Get-TestHash (Join-Path $f.StateRoot 'tequila-settings.json'))
     }
 
     Test-Case 'Missing dependency files after runtime setup still prevent native launch' {
@@ -433,6 +614,25 @@ try {
         $qa.OmitRuntimeFiles = $true
         Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository } '*Missing dependency*'
         Assert-Equal 0 $qa.ProcessCalls
+        Assert-Equal 0 $qa.SaveCalls
+    }
+
+    Test-Case 'Missing Streamline plugins trigger repair and an incomplete repair cannot save or launch' {
+        $f = New-StartFixture
+        Set-SavedGame $f
+        $qa = Set-StartBoundaries $f
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Remove-Item -LiteralPath (Join-Path $f.InstallRoot 'streamline/sl.reflex.dll') -Force
+        Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository
+        Assert-Equal 2 $qa.RuntimeCalls
+        Assert-Equal 2 $qa.ProcessCalls
+        Assert-True (Test-Path -LiteralPath (Join-Path $f.InstallRoot 'streamline/sl.reflex.dll'))
+        Remove-Item -LiteralPath (Join-Path $f.InstallRoot 'streamline/sl.common.dll') -Force
+        $qa.OmitRuntimeFiles = $true
+        Assert-Rejects { Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository } '*Missing dependency: streamline/sl.common.dll*'
+        Assert-Equal 3 $qa.RuntimeCalls
+        Assert-Equal 2 $qa.SaveCalls
+        Assert-Equal 2 $qa.ProcessCalls
     }
 
     Test-Case 'A settings-save failure prevents launch' {
@@ -459,7 +659,7 @@ try {
         Assert-Rejects {
             Invoke-GtaViAction -Action Start -RepositoryRoot $f.Repository -DownloadRoot $f.DownloadRoot -TorrentPath $torrent -ExecutablePath $executable
         } '*SYNTHETIC_TRANSFER_FAILURE*'
-        $pendingPath = Join-Path $f.StateRoot 'pending-download.json'
+        $pendingPath = Join-Path $f.StateRoot 'tequila-pending-download.json'
         $pending = Get-Content -LiteralPath $pendingPath -Raw | ConvertFrom-Json
         Assert-Equal $f.DownloadRoot $pending.downloadRoot
         Assert-Equal $torrent $pending.torrentPath
@@ -475,7 +675,7 @@ try {
         Assert-Equal 2 $qa.DataCalls
         Assert-Equal 1 $qa.ProcessCalls
         $game = Join-Path $f.DownloadRoot 'Payload & [4]'
-        $saved = Get-Content -LiteralPath (Join-Path $f.StateRoot 'settings.json') -Raw | ConvertFrom-Json
+        $saved = Get-Content -LiteralPath (Join-Path $f.StateRoot 'tequila-settings.json') -Raw | ConvertFrom-Json
         Assert-Equal $game $saved.gamePath
         Assert-Equal (Get-TestHash $executable) (Get-TestHash (Join-Path $game 'game_scarlett_master.exe'))
         Assert-True (-not (Test-Path -LiteralPath $pendingPath))
@@ -484,7 +684,7 @@ try {
     Test-Case 'An explicit complete GamePath bypasses pending settings and needs no download inputs' {
         $f = New-StartFixture
         Set-SavedGame $f
-        $pendingPath = Join-Path $f.StateRoot 'pending-download.json'
+        $pendingPath = Join-Path $f.StateRoot 'tequila-pending-download.json'
         Write-TestText $pendingPath 'Malformed pending fixture that must not be read for an explicit GamePath.'
         $pendingHash = Get-TestHash $pendingPath
         Remove-Item -LiteralPath (Join-Path $f.Repository 'inputs') -Recurse -Force

@@ -1,7 +1,7 @@
 name: Validate setup toolkit
 
 # Manual by design. Creating or updating this repository does not start paid
-# compute or download a game, VODKA, GPU runtimes, or executable test fixtures.
+# compute or download a game, Tequila, GPU runtimes, or executable test fixtures.
 on:
   workflow_dispatch:
 

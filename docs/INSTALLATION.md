@@ -1,118 +1,140 @@
 # Installation guide
 
-Download [GTA_VI_Windows_Setup.zip](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip), use **Extract All** on the drive you want to use, and double-click `Start-GTA-VI.cmd`. Plan for at least 250 GB free on the download drive. The Start workflow downloads or resumes the game data, prepares the software and launches automatically when preparation completes.
+**Download [GTA_VI_Windows_Setup.zip](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip), extract it, and double-click `Start-GTA-VI.cmd`. Keep the window open.** The workflow downloads or resumes the supplied data, prepares Tequila v0.7.1 and its selected dependencies, then launches in Classic mode.
 
-Use the named full release asset. The source repository ZIP does not contain the supplied executable and torrent inputs needed for the automatic download route.
-
-## Understand the three locations
-
-There are three separate things:
-
-1. **The extracted setup package:** scripts, guides, the supplied `inputs`, the VODKA Windows archive and its complete source ZIP.
-2. **The tool installation:** VODKA and the portable downloader, prepared in dedicated local directories.
-3. **The download workspace:** a managed directory containing resume data and the torrent's root game folder. The executable is placed beside the completed game data in that root folder.
-
-The default workspace is named `GTA-VI-Game` and sits beside the extracted setup folder. For example, extracting the setup to `D:\Games\GTA-VI` gives the default workspace `D:\Games\GTA-VI-Game`. The game itself is in the torrent's root subfolder inside that workspace; the workflow resolves and saves that path.
+Use the named full release asset. GitHub's Code ZIP and automatic source archives exclude the supplied executable and torrent descriptor.
 
 ## Before starting
 
-Use Windows 10 or 11 x64 with a supported CPU, GPU and driver. Review the [upstream requirements](https://github.com/skuza-oss/vodka#requirements). The data payload is 223,880,932,870 bytes, about 223.88 GB or 208.51 GiB. At least 250 GB free is a practical starting allowance for the data, executable and tools; saves and generated caches can grow.
+Use Windows 10/11 x64 with an NVIDIA RTX GPU, at least 8 GB VRAM, an AVX2 / x86-64-v3 CPU and at least 16 GB RAM. Upstream recommends 32 GB RAM and SSD storage. AMD Radeon and Intel Arc are unsupported by this release. Review the [tagged Tequila requirements](https://github.com/recompdev/tequila/blob/v0.7.1/README.md) and [validation limits](VALIDATION.md).
 
-Extract `GTA_VI_Windows_Setup.zip` before starting. In the project folder, confirm that `inputs/game_scarlett_master.exe` and `inputs/game-data.torrent` are present alongside the scripts and bundled tools.
+Allow **at least 250 GB free on the download drive**, and separate room for tools, saves and caches on your Windows user-profile drive. The data payload is 223,880,932,870 bytes, about 223.88 GB or 208.51 GiB. This allowance is a starting point; caches can grow.
 
-Use a normal 64-bit PowerShell session with scripts permitted by the computer's existing policy. A machine using `Restricted`, or requiring signatures that these scripts do not have, will block startup until its script requirements are addressed. The CMD respects that policy. See [script-policy troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) for the exact limitation. Keep an internet connection available for the game-data and runtime downloads.
+Keep an internet connection available. Windows must permit the local PowerShell scripts under its existing policy. The CMD selects 64-bit Windows PowerShell and respects that policy. [Troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) explains blocked scripts.
 
-## Automatic download, setup and launch
+## Extract the complete package
 
-Double-click `Start-GTA-VI.cmd`, or run this command from the extracted project folder:
+Use Windows **Extract All**. Open the extracted project folder containing the CMD, PowerShell script and its `inputs`, `bundled`, `config`, `scripts` and `third_party` folders. Confirm that the supplied files are present:
+
+```text
+inputs/game-data.torrent
+inputs/game_scarlett_master.exe
+```
+
+Run the CMD after extraction, with its neighboring files in place. No separate qBittorrent, Git, Rust or compiler installation is needed.
+
+## Understand the storage locations
+
+| Location | Purpose |
+| --- | --- |
+| Extracted setup package | Scripts, input pair, Tequila archive, source and guides |
+| Local runtime installation | The verified Tequila engine and its dependencies |
+| Managed download workspace | Resume metadata and the torrent's root game folder |
+| Tequila data and cache directories | Runtime settings, saves and generated cache |
+
+The default download workspace is **`GTA-VI-Game` beside the setup folder**. A setup extracted to `D:\Games\GTA-VI` uses `D:\Games\GTA-VI-Game`. The final game lies in the torrent's `GTA6.Xbox.v1.0.2.1-CYBERLEEK` subfolder. Start resolves and prints the complete path.
+
+## Run the automatic workflow
+
+Double-click `Start-GTA-VI.cmd`, or run this from PowerShell in the extracted folder:
 
 ```powershell
 .\GTA-VI.ps1 -Action Start
 ```
 
-The workflow first verifies the supplied inputs. It prepares the pinned portable aria2 downloader from its official release, then uses the included torrent to obtain the 108 game-data files. The terminal shows transfer progress, speed and ETA. Existing download data is checked and reused.
+Start checks the supplied inputs and platform, prepares Microsoft Visual C++ x64 when required, then prepares the pinned portable aria2 client and downloads or resumes the 108 files. The terminal shows progress, speed and ETA. When that transfer completes, the client stops seeding. Setup places the supplied executable in the completed game folder, installs Tequila, prepares the selected dependencies, saves paths and launches.
 
-Once the download completes, seeding stops. The workflow places the supplied executable in the completed game folder, prepares VODKA and missing runtimes, saves configuration and launches. It stops if a required stage fails, leaving the error visible.
+The Microsoft Visual C++ prerequisite is checked before the large transfer. Its official installer may request UAC approval if the installed version is missing or too old; confirm the Microsoft publisher. If it requires a restart, restart Windows and run the same CMD again.
 
-### Use another drive
+The explicit graphics/input runtime selection is Microsoft Direct3D 12, NVIDIA DLSS, NVIDIA Streamline and SDL3. The helper checks their recorded hashes and applicable publisher signatures. The toolkit's launch path uses Classic mode with mods disabled.
+
+A failed required stage prevents subsequent stages. Keep the first error visible when asking for help.
+
+### Use another download drive
 
 ```powershell
 .\GTA-VI.ps1 -Action Start -DownloadRoot 'E:\Games\GTA-VI-Game'
 ```
 
-Choose a new dedicated workspace or the same workspace from an interrupted transfer. Keep `DownloadRoot` separate from the setup folder, the tool installation and unrelated game folders. The workspace contains the torrent's own root folder; it is not itself the final game-folder path.
+Choose a new dedicated workspace or the matching workspace from an earlier interrupted transfer. `DownloadRoot` contains the torrent's own game folder. It must remain separate from the setup folder, runtime installation and unrelated files.
 
 ### Pause and resume
 
-Press Ctrl+C once and let the downloader stop. Keep its partial files and state in place, then run `Start-GTA-VI.cmd` again to resume. The pending-download record remembers the selected workspace and input paths, including a custom `DownloadRoot`. Closing the window interrupts the job; reopening the same setup lets it check and reuse existing data. You can also repeat your original command explicitly. Verification can read existing data before the displayed download speed increases.
+Press Ctrl+C once and let aria2 stop. Keep its partial files and control data. Run the same CMD again; `tequila-pending-download.json` remembers the workspace and input paths. You can also repeat the original `-DownloadRoot` command explicitly.
 
-The [download-time table](../README.md#how-long-will-the-download-take) gives theoretical minimum times. Actual progress depends on peers, the connection and disk activity; the live ETA can change during the transfer.
+A verification phase can read existing data before network traffic resumes. The [download-time table](../README.md#how-long-will-the-download-take) gives theoretical minimum times; peers, bandwidth, disk activity and setup work determine the actual elapsed time.
 
-### Subsequent starts
+### Start again after completion
 
-After the complete workflow has saved its settings in `%LOCALAPPDATA%\GTA-VI-Setup\settings.json`, `Start-GTA-VI.cmd` uses the saved complete game folder. Start prints that folder and the settings-file path, then removes the pending-download record. You can also use `-Action Launch` to start directly from that configuration. This settings file remembers launch paths and display choices; VODKA maintains its own game-save and cache locations, described in [Where files are stored](../README.md#where-files-are-stored).
+Run the same CMD. It uses the saved complete game folder without another full data download. For a direct launch:
+
+```powershell
+.\GTA-VI.ps1 -Action Launch
+```
+
+Keep the console open during play; minimize it if preferred. Exit the game normally before closing that console.
 
 ## Use an existing complete game folder
-
-If the game data and executable are already together, use:
 
 ```powershell
 .\GTA-VI.ps1 -Action Start -GamePath 'D:\Games\GTA6'
 ```
 
-Select the folder directly containing `game_scarlett_master.exe`, `appdata0.rpf` and the `data` directory. This route uses the existing folder, prepares the runtime and launches without downloading the torrent data.
+Select the folder immediately containing `game_scarlett_master.exe`, `appdata0.rpf` and the `data` directory. This uses the existing data and prepares the Tequila installation around it.
+
+## Preserve a Vodka installation
+
+Keep the old setup folder and extract this package into a separate folder. The [v0.3.0 Vodka release](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0) remains available.
+
+The new toolkit stores Tequila preferences in `tequila-settings.json`, pending transfer paths in `tequila-pending-download.json`, and installs beneath `versions\tequila\v0.7.1`. These are inside `%LOCALAPPDATA%\GTA-VI-Setup`.
+
+When Tequila settings are absent, the toolkit can read the legacy setup's game location and display preferences. It does not reuse the legacy runtime directory or overwrite the old `settings.json`. Legacy pending paths can identify a managed transfer to resume; its original record stays intact.
+
+Tequila's data and cache roots are `%LOCALAPPDATA%\GTA-VI-Setup\tequila\data` and the neighboring `cache` directory. Existing Vodka saves and caches remain separate. Back up progress before any deliberate save import. The large game-data directory and the save directory serve different purposes.
 
 ## Advanced preparation commands
 
-Use these actions when you want to inspect or prepare a stage separately. `Start` is the automatic route. `Setup` prepares tools and saves the selected game path without launching:
-
-```powershell
-.\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
-```
-
-For the advanced interactive menu, use `-Action Menu`.
-
-If the expected supplied inputs are already stored elsewhere, `-TorrentPath` and `-ExecutablePath` can point to those local files. They are checked against the same manifest as the release inputs; these options change their location, not the expected file contents.
-
-### Inspect the selected game folder
+To inspect the folder:
 
 ```powershell
 .\GTA-VI.ps1 -Action Check -GamePath 'D:\Games\GTA6'
 ```
 
-Select the directory immediately containing `game_scarlett_master.exe`, rather than its parent or a nested `data` directory. The check inspects the expected files and a basic executable header, then reports any missing items.
-
-### Preview the start workflow
+To preview Start without network activity, writes or process launches:
 
 ```powershell
 .\GTA-VI.ps1 -Action Start -DryRun
 ```
 
-Read the intended inputs and destinations. Dry-run mode performs no network operations, file writes or process launches.
+To prepare everything around an existing folder without launching:
 
-### Install VODKA
+```powershell
+.\GTA-VI.ps1 -Action Setup -GamePath 'D:\Games\GTA6'
+```
+
+`-Action Menu` opens the advanced interactive menu. `-TorrentPath` and `-ExecutablePath` can identify the same expected input files at other local locations; their size and fingerprint checks still apply.
+
+### Install the pinned runtime
 
 ```powershell
 .\GTA-VI.ps1 -Action Install
 ```
 
-Installation uses `bundled/vodka-win64-v0.8.1.zip` and `bundled/vodka-v0.8.1-SHA256SUMS.txt`, checked against the release pinned in `config/upstream.json`. If both files are absent, the toolkit downloads the same release and checksums from the official upstream URLs. If only one bundled file is present or either file fails verification, installation stops. The original archive is verified before extraction and retained locally for package checks. Existing installations are not silently replaced.
+This verifies `bundled/tequila-win64-v0.7.1.zip` and `bundled/tequila-v0.7.1-SHA256SUMS.txt` against `config/upstream.json`. Both files are required when either is bundled. If both are absent, the same pinned files can be downloaded from upstream. A partial or changed bundle fails instead of silently switching sources.
 
-The included `third_party/vodka-v0.8.1-source.zip` holds the complete upstream source and build files for review and redistribution. You do not need to extract it, install Git or a C++ compiler, or obtain a separate VODKA clone for the normal prebuilt setup.
+The retained `.gta-vi-upstream.zip` supports later checks of the installed files. Keep it in place. The source archive under `third_party` is for review and source access; ordinary installation does not require extracting or compiling it.
 
-For a different dedicated directory, use `-InstallRoot` with a new folder path; let the toolkit create it. When running separate actions, pass that same option to `Install`, `Runtimes` and `Configure`; configuration then saves the choice for later launches. Alternatively, pass it once to `Setup`. Do not point it at your game directory or pre-create an empty folder at the installation destination.
+For a custom runtime location, supply a new dedicated `-InstallRoot` to `Setup`. Let the toolkit create the directory. With individual actions, pass the same path to `Install`, `Runtimes` and `Configure` until it is saved. Do not use the game or setup directory as the runtime destination.
 
-### Prepare the runtimes
+### Prepare dependencies separately
 
 ```powershell
 .\GTA-VI.ps1 -Action Runtimes
 ```
 
-This executes the helper packaged by the verified upstream release. It prepares Direct3D, DLSS, Streamline and SDL3. These components are downloaded during setup and retain their upstream licenses.
+This prepares the required Microsoft Visual C++ prerequisite and runs the verified upstream helper with the toolkit's explicit component selection. Keep the component name and first error if a download fails. Resolve the connection or verification problem before trying the action again.
 
-If a component download fails, keep its error message and check the connection before running `Runtimes` again. The [runtime troubleshooting section](TROUBLESHOOTING.md#a-runtime-download-fails) explains what to check.
-
-### Save launch configuration
+### Save display choices
 
 ```powershell
 .\GTA-VI.ps1 -Action Configure `
@@ -122,27 +144,18 @@ If a component download fails, keep its error message and check the connection b
     -Console 'series-s'
 ```
 
-Your paths and settings are stored locally, outside Git. The initial profile is intended to establish a working baseline. Change one option at a time after a successful start.
+Use `1920x1080`, `2560x1440` or `3840x2160`; a cap from 30 through 240; and `series-s` or `series-x`. The default profile is a starting configuration. The cap does not guarantee that frame rate.
 
-### Launch or open the interface
-
-```powershell
-.\GTA-VI.ps1 -Action Launch
-```
-
-Or open the upstream graphical launcher:
+### Open Tequila's graphical interface
 
 ```powershell
 .\GTA-VI.ps1 -Action Launcher
 ```
 
-The GUI manages its own configuration and update features. Its settings are not automatically interchangeable with the wrapper's saved settings. An upstream update can change package files and make the toolkit reject that installation until the pinned version is updated or a clean versioned installation is used.
+The GUI requires WebView2; the CMD's command-line launch path does not. The GUI manages its own preferences. Settings changed there are not automatically interchangeable with the toolkit's saved display choices. The toolkit selects Classic mode explicitly; the experimental Native path is not part of the automatic workflow.
 
-## If PowerShell scripts are blocked
+Updating the installed engine through the GUI can invalidate the toolkit's pinned package checks. Keep other engine versions in separate installations.
 
-Follow [Troubleshooting](TROUBLESHOOTING.md#powershell-says-running-scripts-is-disabled) for the available GUI route and guidance for managed devices.
+## Confirm the outcome
 
-## Check the result
-
-The `Start` workflow launches after preparation succeeds. If you used the separate `Setup` action, follow it with `-Action Launch`. If any stage reports an error, use [Doctor](TROUBLESHOOTING.md#collect-a-useful-diagnostic-report) to gather the local configuration summary, then follow the matching troubleshooting section. Include the action, current stage and first error message when requesting help.
-
+Successful preparation means the selected setup stages completed. Successful gameplay requires observing the game itself. [Validation](VALIDATION.md) lists what was actually tested for this package. If anything fails, follow [Troubleshooting](TROUBLESHOOTING.md) and include the first error and the stage where it appeared.

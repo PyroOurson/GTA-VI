@@ -1,28 +1,15 @@
-# Complete VODKA source archive
+# Complete Tequila source archive
 
-`vodka-v0.8.1-source.zip` contains every tracked file from VODKA v0.8.1 at
-commit `da4549a766325faecbd58d7c0b830b1614d2b44b`: **1,399 files** and
-**89,406,764 uncompressed file bytes**. It is the unchanged GitHub
-source archive, packaged here beside the matching portable runtime.
+`tequila-v0.7.1-source.zip` contains the Tequila v0.7.1 source snapshot at commit `2dc2158901de419991d1d2c8ff8d1de4b51bab73`: **2,797 files** and **124,027,641 uncompressed file bytes**. It is the retrieved GitHub commit archive, unchanged, supplied alongside the matching Windows runtime.
 
-The archive is **22,702,956 bytes**. Its SHA-256 is:
+The archive is **28,090,806 bytes**, with SHA-256:
 
 ```text
-f4f2f90d33c7e2c303ed93ba57c99c3183fd51464a750913fdf106cfb69d112f
+716e3aa7e0a4519702d5992947d3d37b3ff6db4a25ab8032cb27626ac1112f68
 ```
 
-Use Windows **Extract All** or a ZIP tool to extract it into a separate work
-folder. Open the resulting
-`vodka-da4549a766325faecbd58d7c0b830b1614d2b44b` directory for the upstream
-README, runtime and launcher source, shaders, build scripts and lockfiles.
-The archive includes the complete source snapshot.
+Extract it into a separate work folder. The resulting `tequila-2dc2158901de419991d1d2c8ff8d1de4b51bab73` directory contains the upstream README, runtime and launcher source, shaders, build scripts, lockfiles, licenses and attribution. Ordinary use of the prebuilt package does not require compilation.
 
-VODKA's declared license is **GPL-3.0-or-later**. A copy is directly readable
-in [`VODKA-LICENSE.txt`](VODKA-LICENSE.txt), and the original `LICENSE` and all
-third-party notices remain in the source archive. The original setup
-companion is licensed separately under MIT.
+Tequila declares **GPL-3.0-or-later**. A copy is readable as [`TEQUILA-LICENSE.txt`](TEQUILA-LICENSE.txt), and the original `LICENSE` and component notices remain in the archive. The original setup toolkit uses MIT separately.
 
-See [`vodka-provenance.json`](vodka-provenance.json) for the machine-readable
-version record and [the provenance guide](../docs/UPSTREAM.md) for details.
-Building from source requires the upstream build tools and registry
-dependencies described in the included README.
+[`tequila-provenance.json`](tequila-provenance.json) contains the machine-readable import record. [UPSTREAM.md](../docs/UPSTREAM.md) describes the binary/source relationship and build requirements; [VALIDATION.md](../docs/VALIDATION.md) records the source comparison and remaining limits.

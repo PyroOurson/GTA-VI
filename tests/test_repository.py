@@ -19,8 +19,8 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parents[1]
 IGNORED_PARTS = {".git", "__pycache__", ".pytest_cache"}
 APPROVED_ARCHIVES = {
-    "bundled/vodka-win64-v0.8.1.zip",
-    "third_party/vodka-v0.8.1-source.zip",
+    "bundled/tequila-win64-v0.7.1.zip",
+    "third_party/tequila-v0.7.1-source.zip",
 }
 PACKAGED_INPUTS = {
     "inputs/game-data.torrent",
@@ -60,7 +60,7 @@ class RepositoryTests(unittest.TestCase):
                      and path.relative_to(ROOT).as_posix() not in APPROVED_ARCHIVES | PACKAGED_INPUTS]
         self.assertEqual([], oversized)
         for relative_path in APPROVED_ARCHIVES:
-            self.assertLess((ROOT / relative_path).stat().st_size, 25 * 1024 * 1024)
+            self.assertLess((ROOT / relative_path).stat().st_size, 75 * 1024 * 1024)
 
     def test_no_workstation_paths_or_private_contact_data(self):
         for path in original_files():
@@ -68,7 +68,7 @@ class RepositoryTests(unittest.TestCase):
                 continue
             text = path.read_text(encoding="utf-8-sig")
             self.assertNotIn("/workspace/scratch/", text, str(path.relative_to(ROOT)))
-            self.assertNotIn("/tmp/vodka_security_review", text, str(path.relative_to(ROOT)))
+            self.assertNotIn("/tmp/tequila_security_review", text, str(path.relative_to(ROOT)))
             self.assertNotRegex(text, r"[A-Za-z0-9._%+-]+@(?:gmail|outlook|hotmail)\.com")
 
     def test_original_source_has_mit_license(self):
@@ -82,17 +82,17 @@ class RepositoryTests(unittest.TestCase):
     def test_upstream_is_versioned_and_pinned(self):
         manifest = json.loads((ROOT / "config" / "upstream.json").read_text(encoding="utf-8-sig"))
         self.assertEqual(1, manifest["schemaVersion"])
-        self.assertEqual("skuza-oss/vodka", manifest["project"])
+        self.assertEqual("recompdev/tequila", manifest["project"])
         self.assertRegex(manifest["version"], r"^v\d+\.\d+\.\d+$")
-        self.assertEqual("GPL-3.0", manifest["license"])
-        for key, filename in (("archive", "vodka-win64.zip"), ("checksums", "SHA256SUMS.txt")):
+        self.assertEqual("GPL-3.0-or-later", manifest["license"])
+        for key, filename in (("archive", "tequila-win64.zip"), ("checksums", "SHA256SUMS.txt")):
             entry = manifest[key]
             self.assertRegex(entry["sha256"], r"^[0-9a-fA-F]{64}$")
             parsed = urlparse(entry["url"])
             self.assertEqual("https", parsed.scheme)
             self.assertEqual("github.com", parsed.netloc)
             self.assertEqual(
-                f'/skuza-oss/vodka/releases/download/{manifest["version"]}/{filename}',
+                f'/recompdev/tequila/releases/download/{manifest["version"]}/{filename}',
                 parsed.path,
             )
             self.assertFalse(parsed.query or parsed.fragment)
@@ -102,8 +102,8 @@ class RepositoryTests(unittest.TestCase):
     def test_bundled_release_matches_the_pinned_upstream_bytes(self):
         manifest = json.loads((ROOT / "config" / "upstream.json").read_text(encoding="utf-8-sig"))
         expected_paths = {
-            "archive": f'bundled/vodka-win64-{manifest["version"]}.zip',
-            "checksums": f'bundled/vodka-{manifest["version"]}-SHA256SUMS.txt',
+            "archive": f'bundled/tequila-win64-{manifest["version"]}.zip',
+            "checksums": f'bundled/tequila-{manifest["version"]}-SHA256SUMS.txt',
         }
         for key, relative_path in expected_paths.items():
             self.assertEqual(relative_path, manifest[key]["bundledPath"])
@@ -117,24 +117,24 @@ class RepositoryTests(unittest.TestCase):
         self.assertEqual(manifest["archive"]["sizeBytes"],
                          (ROOT / expected_paths["archive"]).stat().st_size)
         sums = (ROOT / expected_paths["checksums"]).read_text(encoding="utf-8")
-        matches = re.findall(r"(?m)^([0-9a-fA-F]{64})\s+\*?vodka-win64\.zip\s*$", sums)
+        matches = re.findall(r"(?m)^([0-9a-fA-F]{64})\s+\*?tequila-win64\.zip\s*$", sums)
         self.assertEqual([manifest["archive"]["sha256"]], matches)
 
     def test_vendored_source_keeps_its_license_and_provenance(self):
-        provenance = json.loads((ROOT / "third_party" / "vodka-provenance.json").read_text(encoding="utf-8"))
+        provenance = json.loads((ROOT / "third_party" / "tequila-provenance.json").read_text(encoding="utf-8"))
         manifest = json.loads((ROOT / "config" / "upstream.json").read_text(encoding="utf-8-sig"))
         self.assertEqual(manifest["version"], provenance["version"])
         self.assertRegex(provenance["commit"], r"^[0-9a-f]{40}$")
-        source = ROOT / "third_party" / f'vodka-{manifest["version"]}-source.zip'
+        source = ROOT / "third_party" / f'tequila-{manifest["version"]}-source.zip'
         self.assertEqual(source.relative_to(ROOT).as_posix(), provenance["sourceArchivePath"])
         self.assertEqual(source.stat().st_size, provenance["sourceArchiveBytes"])
-        self.assertEqual("third_party/VODKA-LICENSE.txt", provenance["licensePath"])
+        self.assertEqual("third_party/TEQUILA-LICENSE.txt", provenance["licensePath"])
         digest = hashlib.sha256()
         with source.open("rb") as stream:
             for chunk in iter(lambda: stream.read(1024 * 1024), b""):
                 digest.update(chunk)
         self.assertEqual(provenance["sourceArchiveSha256"], digest.hexdigest())
-        prefix = f'vodka-{provenance["commit"]}/'
+        prefix = f'tequila-{provenance["commit"]}/'
         self.assertEqual(prefix, provenance["archiveRoot"])
         with zipfile.ZipFile(source) as archive:
             files = [entry for entry in archive.infolist() if not entry.is_dir()]
@@ -150,7 +150,7 @@ class RepositoryTests(unittest.TestCase):
                 self.assertIn(prefix + filename, archive.namelist())
             license_bytes = archive.read(prefix + "LICENSE")
             self.assertIn(b"GNU GENERAL PUBLIC LICENSE", license_bytes)
-            self.assertEqual(license_bytes, (ROOT / "third_party" / "VODKA-LICENSE.txt").read_bytes())
+            self.assertEqual(license_bytes, (ROOT / "third_party" / "TEQUILA-LICENSE.txt").read_bytes())
         self.assertEqual([], provenance["gitSubmodules"])
         self.assertEqual([], provenance["gitLfsPointers"])
 

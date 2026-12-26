@@ -9,9 +9,18 @@
 *.cmd text eol=crlf
 LICENSE text eol=lf
 
+# These Windows scripts are stored with CRLF bytes in Git. Preserve them
+# during checkout so web uploads and fresh clones have the same content.
+GTA-VI.ps1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+Start-GTA-VI.cmd -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+scripts/GtaViSetup.psm1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Run-Tests.ps1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+tests/Test-Start.ps1 -text whitespace=blank-at-eol,blank-at-eof,space-before-tab,cr-at-eol
+
 # Preserve the complete upstream snapshot and binary archive byte-for-byte.
-third_party/vodka/** -text
+third_party/tequila/** -text
 third_party/*.zip -text
-third_party/VODKA-LICENSE.txt -text
+third_party/TEQUILA-LICENSE.txt -text
+third_party/TEQUILA-ATTRIBUTION.md -text
 bundled/*.zip -text
-bundled/vodka-v0.8.1-SHA256SUMS.txt -text
+bundled/tequila-v0.7.1-SHA256SUMS.txt -text

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 PyroOurson
-# Original setup orchestration. Upstream VODKA is a separate GPL-3.0 program.
+# Original setup orchestration. Upstream Tequila is a separate GPL-3.0 program.
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
@@ -28,7 +28,7 @@ function Assert-GtaViSeparatedPaths {
     }
     if ($GamePath -and $InstallRoot -and ((Test-GtaViPathWithin $GamePath $InstallRoot) -or
         (Test-GtaViPathWithin $InstallRoot $GamePath))) {
-        throw 'The game folder and VODKA installation must be separate folders.'
+        throw 'The game folder and Tequila installation must be separate folders.'
     }
 }
 
@@ -39,10 +39,62 @@ function Get-GtaViStateRoot {
     return Join-Path $base 'GTA-VI-Setup'
 }
 
-function Assert-GtaViWindows {
-    if ([Environment]::OSVersion.Platform -ne [PlatformID]::Win32NT -or -not [Environment]::Is64BitProcess) {
-        throw 'Installation and launching require a 64-bit PowerShell session on Windows. DryRun and offline checks can run elsewhere.'
+function Get-GtaViHostInfo {
+    param([switch]$IncludeGraphics)
+    $info = [ordered]@{
+        IsWindows = ([Environment]::OSVersion.Platform -eq [PlatformID]::Win32NT)
+        Is64BitProcess = [Environment]::Is64BitProcess
+        OsVersion = $null
+        ProcessorArchitectures = @()
+        GraphicsAdapters = @()
     }
+    if (-not $info.IsWindows -or -not $info.Is64BitProcess) { return [pscustomobject]$info }
+    try {
+        $os = Get-CimInstance -ClassName Win32_OperatingSystem -ErrorAction Stop
+        $info.OsVersion = [string]$os.Version
+        $info.ProcessorArchitectures = @(Get-CimInstance -ClassName Win32_Processor -ErrorAction Stop | ForEach-Object { $_.Architecture })
+        if ($IncludeGraphics) {
+            $info.GraphicsAdapters = @(Get-CimInstance -ClassName Win32_VideoController -ErrorAction Stop | ForEach-Object {
+                [pscustomobject]@{ Name = [string]$_.Name; Vendor = [string]$_.AdapterCompatibility }
+            })
+        }
+    }
+    catch {
+        throw ('Windows hardware information could not be read. Check that Windows Management Instrumentation is available, then try again. Details: ' + $_.Exception.Message)
+    }
+    return [pscustomobject]$info
+}
+
+function Assert-GtaViHostRequirements {
+    param($HostInfo, [switch]$RequireGraphics)
+    if (-not $HostInfo.IsWindows -or -not $HostInfo.Is64BitProcess) {
+        throw 'Installation and launching require a 64-bit PowerShell session on Windows 10 or later. DryRun and offline checks can run elsewhere.'
+    }
+    $version = $null
+    if (-not [Version]::TryParse([string]$HostInfo.OsVersion, [ref]$version) -or $version.Major -lt 10) {
+        throw 'Tequila requires Windows 10 or later. The detected Windows version does not meet that requirement.'
+    }
+    # Win32_Processor.Architecture 9 is x64. A 64-bit process on ARM64 is not
+    # enough to establish compatibility with this native x64 runtime.
+    if (@($HostInfo.ProcessorArchitectures).Count -eq 0 -or
+        @($HostInfo.ProcessorArchitectures | Where-Object { [int]$_ -ne 9 }).Count -gt 0) {
+        throw 'This package requires a native x64 Intel or AMD Windows PC. Windows on ARM is not supported by this setup.'
+    }
+    if ($RequireGraphics) {
+        $supported = @($HostInfo.GraphicsAdapters | Where-Object {
+            ([string]$_.Name -match '(?i)\bRTX\b') -and
+            (([string]$_.Name -match '(?i)\bNVIDIA\b') -or ([string]$_.Vendor -match '(?i)\bNVIDIA\b'))
+        })
+        if ($supported.Count -eq 0) {
+            throw 'This Tequila release requires an NVIDIA RTX graphics card. Windows did not report one. Install the appropriate NVIDIA driver or use a supported PC before downloading the game data.'
+        }
+    }
+}
+
+function Assert-GtaViWindows {
+    param([switch]$RequireGraphics)
+    $hostInfo = Get-GtaViHostInfo -IncludeGraphics:$RequireGraphics
+    Assert-GtaViHostRequirements -HostInfo $hostInfo -RequireGraphics:$RequireGraphics
 }
 
 function Get-GtaViManifest {
@@ -50,20 +102,20 @@ function Get-GtaViManifest {
     param([Parameter(Mandatory)][string]$RepositoryRoot)
     $path = Join-Path $RepositoryRoot 'config/upstream.json'
     $manifest = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-    if ($manifest.schemaVersion -ne 1 -or $manifest.project -ne 'skuza-oss/vodka' -or
+    if ($manifest.schemaVersion -ne 1 -or $manifest.project -ne 'recompdev/tequila' -or
         $manifest.version -notmatch '^v\d+\.\d+\.\d+$') { throw 'Unsupported or invalid upstream manifest.' }
     if ($manifest.archive.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
         $manifest.checksums.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
         [long]$manifest.archive.sizeBytes -le 0 -or [long]$manifest.archive.sizeBytes -gt 268435456) {
         throw 'The upstream manifest must contain valid pinned SHA-256 values and an archive size of at most 256 MiB.'
     }
-    $prefix = 'https://github.com/skuza-oss/vodka/releases/download/' + $manifest.version + '/'
-    if ($manifest.archive.url -cne ($prefix + 'vodka-win64.zip') -or
+    $prefix = 'https://github.com/recompdev/tequila/releases/download/' + $manifest.version + '/'
+    if ($manifest.archive.url -cne ($prefix + 'tequila-win64.zip') -or
         $manifest.checksums.url -cne ($prefix + 'SHA256SUMS.txt')) {
         throw 'The manifest download URLs must identify the pinned release on the upstream GitHub repository.'
     }
-    if ($manifest.archive.bundledPath -cne ('bundled/vodka-win64-' + $manifest.version + '.zip') -or
-        $manifest.checksums.bundledPath -cne ('bundled/vodka-' + $manifest.version + '-SHA256SUMS.txt')) {
+    if ($manifest.archive.bundledPath -cne ('bundled/tequila-win64-' + $manifest.version + '.zip') -or
+        $manifest.checksums.bundledPath -cne ('bundled/tequila-' + $manifest.version + '-SHA256SUMS.txt')) {
         throw 'The manifest bundle paths must identify the pinned release inside the bundled folder.'
     }
     return $manifest
@@ -80,7 +132,7 @@ function Test-GtaViChecksum {
 
 function Test-GtaViDownloadUri {
     param([Parameter(Mandatory)][uri]$Uri)
-    $hosts = @('github.com','objects.githubusercontent.com','release-assets.githubusercontent.com')
+    $hosts = @('github.com','objects.githubusercontent.com','release-assets.githubusercontent.com','download.visualstudio.microsoft.com')
     return $Uri.IsAbsoluteUri -and $Uri.Scheme -eq 'https' -and $Uri.Port -eq 443 -and
         [string]::IsNullOrEmpty($Uri.UserInfo) -and [string]::IsNullOrEmpty($Uri.Fragment) -and
         $hosts -contains $Uri.DnsSafeHost.ToLowerInvariant()
@@ -121,17 +173,17 @@ function Get-GtaViReleaseFiles {
     $bundledPackage = Join-Path $RepositoryRoot $Manifest.archive.bundledPath
     $bundledChecksums = Join-Path $RepositoryRoot $Manifest.checksums.bundledPath
     if ((Test-Path -LiteralPath $bundledPackage) -or (Test-Path -LiteralPath $bundledChecksums)) {
-        Write-Host "Using bundled VODKA $($Manifest.version); checking both pinned fingerprints..."
+        Write-Host "Using bundled Tequila $($Manifest.version); checking both pinned fingerprints..."
         Copy-GtaViPinnedFile -Source $bundledChecksums -Destination $ChecksumsPath -ExpectedSha256 $Manifest.checksums.sha256 -MaximumSize 65536
         Copy-GtaViPinnedFile -Source $bundledPackage -Destination $PackagePath -ExpectedSha256 $Manifest.archive.sha256 -ExpectedSize $Manifest.archive.sizeBytes
     }
     else {
-        Write-Host "Bundled files are absent. Downloading VODKA $($Manifest.version) from its upstream GitHub release..."
+        Write-Host "Bundled files are absent. Downloading Tequila $($Manifest.version) from its upstream GitHub release..."
         Receive-GtaViPinnedFile -Uri $Manifest.checksums.url -Destination $ChecksumsPath -ExpectedSha256 $Manifest.checksums.sha256 -MaximumSize 65536
         Receive-GtaViPinnedFile -Uri $Manifest.archive.url -Destination $PackagePath -ExpectedSha256 $Manifest.archive.sha256 -ExpectedSize $Manifest.archive.sizeBytes
     }
     $publishedMatch = @((Get-Content -LiteralPath $ChecksumsPath) | Where-Object {
-        $_ -match '^([a-fA-F0-9]{64})\s+\*?vodka-win64\.zip\s*$' -and
+        $_ -match '^([a-fA-F0-9]{64})\s+\*?tequila-win64\.zip\s*$' -and
         $Matches[1].Equals($Manifest.archive.sha256, [StringComparison]::OrdinalIgnoreCase)
     })
     if ($publishedMatch.Count -ne 1) { throw 'Published checksums do not match the pinned Windows archive.' }
@@ -270,17 +322,17 @@ function Assert-GtaViInstallation {
         foreach ($entry in @(Get-GtaViArchiveEntries $archive)) {
             if ($entry.FullName.EndsWith('/') -or $entry.FullName.EndsWith('\')) { continue }
             $path = Join-Path $InstallRoot ($entry.FullName.Replace('\','/'))
-            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "A packaged VODKA file is missing: $($entry.FullName)" }
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { throw "A packaged Tequila file is missing: $($entry.FullName)" }
             $stream = $entry.Open(); $hasher = [Security.Cryptography.SHA256]::Create()
             try { $expected = [BitConverter]::ToString($hasher.ComputeHash($stream)).Replace('-','') }
             finally { $stream.Dispose(); $hasher.Dispose() }
             if (-not (Test-GtaViChecksum $path $expected)) {
-                throw "A packaged VODKA file changed: $($entry.FullName). This setup stays pinned; use a clean installation or a reviewed manifest update."
+                throw "A packaged Tequila file changed: $($entry.FullName). This setup stays pinned; use a clean installation or a reviewed manifest update."
             }
         }
     }
     finally { $archive.Dispose() }
-    foreach ($relative in @('vodka.exe','vodka-launcher.exe','scripts/get-runtimes.ps1')) {
+    foreach ($relative in @('tequila.exe','tequila-launcher.exe','scripts/get-runtimes.ps1')) {
         if (-not (Test-Path -LiteralPath (Join-Path $InstallRoot $relative) -PathType Leaf)) {
             throw "The upstream archive does not have the expected layout: $relative"
         }
@@ -291,7 +343,7 @@ function Install-GtaViRuntime {
     param([string]$InstallRoot, $Manifest, [Parameter(Mandatory)][string]$RepositoryRoot)
     if (Test-Path -LiteralPath $InstallRoot) {
         Assert-GtaViInstallation $InstallRoot $Manifest
-        Write-Host "Pinned VODKA $($Manifest.version) is already installed and matches its package."
+        Write-Host "Pinned Tequila $($Manifest.version) is already installed and matches its package."
         return
     }
     $parent = [IO.Path]::GetDirectoryName((Get-GtaViFullPath $InstallRoot))
@@ -308,7 +360,7 @@ function Install-GtaViRuntime {
         Copy-Item -LiteralPath $sums -Destination (Join-Path $expanded '.gta-vi-upstream-checksums.txt')
         Assert-GtaViInstallation $expanded $Manifest
         [IO.Directory]::Move($expanded, $InstallRoot)
-        Write-Host "Installed VODKA $($Manifest.version). No game was launched."
+        Write-Host "Installed Tequila $($Manifest.version). No game was launched."
     }
     finally {
         if (Test-Path -LiteralPath $work) { Remove-Item -LiteralPath $work -Recurse -Force }
@@ -343,6 +395,24 @@ function Test-GtaViGame {
     }
 }
 
+function Get-GtaViRuntimeEnvironment {
+    param([string]$InstallRoot, [string]$GamePath, [string]$Resolution, [int]$FrameRate)
+    $install = Get-GtaViFullPath $InstallRoot
+    $runtimeState = Join-Path (Get-GtaViStateRoot) 'tequila'
+    $environment = [ordered]@{
+        LARP_ENGINE = 'classic'
+        LARP_DATA_DIR = Join-Path $runtimeState 'data'
+        LARP_CACHE_DIR = Join-Path $runtimeState 'cache'
+        LARP_DLSS_PATH = Join-Path $install 'dlss'
+        LARP_STREAMLINE_DIR = Join-Path $install 'streamline'
+        LARP_RESOLUTION = $Resolution
+        LARP_FRAME_RATE = [string]$FrameRate
+        LARP_NO_MODS = '1'
+    }
+    if ($GamePath) { $environment['LARP_GAME_DIR'] = Get-GtaViFullPath $GamePath }
+    return $environment
+}
+
 function Get-GtaViLaunchPlan {
     [CmdletBinding()]
     param(
@@ -355,37 +425,51 @@ function Get-GtaViLaunchPlan {
     $install = Get-GtaViFullPath $InstallRoot
     $game = Get-GtaViFullPath $GamePath
     return [pscustomobject]@{
-        Executable = Join-Path $install 'vodka.exe'
+        Executable = Join-Path $install 'tequila.exe'
         Arguments = @('run', (Join-Path $game 'game_scarlett_master.exe'), '--execute', '--console', $Console)
         WorkingDirectory = $install
-        Environment = [ordered]@{
-            LARP_DLSS_PATH = Join-Path $install 'dlss'
-            LARP_STREAMLINE_DIR = Join-Path $install 'streamline'
-            LARP_RESOLUTION = $Resolution
-            LARP_FRAME_RATE = [string]$FrameRate
-            LARP_NO_MODS = '1'
-        }
+        Environment = Get-GtaViRuntimeEnvironment -InstallRoot $install -GamePath $game -Resolution $Resolution -FrameRate $FrameRate
     }
 }
 
 function Get-GtaViConfiguration {
     param([string]$GamePath, [string]$InstallRoot, [string]$Resolution, [int]$FrameRate, [string]$Console, $Manifest)
-    $state = Join-Path (Get-GtaViStateRoot) 'settings.json'
+    $state = Join-Path (Get-GtaViStateRoot) 'tequila-settings.json'
+    $legacy = $false
+    if (-not (Test-Path -LiteralPath $state)) {
+        $state = Join-Path (Get-GtaViStateRoot) 'settings.json'
+        $legacy = $true
+    }
     $saved = @{}
     if (Test-Path -LiteralPath $state -PathType Leaf) {
         try {
+            Assert-GtaViNoReparsePath $state
             $data = Get-Content -LiteralPath $state -Raw | ConvertFrom-Json
             if ($data.schemaVersion -ne 1) { throw 'Unsupported settings schema.' }
-            foreach ($key in @('gamePath','installRoot','resolution','frameRate','console')) {
+            $keys = @('gamePath','resolution','frameRate','console')
+            if (-not $legacy) { $keys += 'installRoot' }
+            foreach ($key in $keys) {
                 if ($data.PSObject.Properties.Name -contains $key) { $saved[$key] = $data.$key }
             }
+            foreach ($key in @('gamePath','installRoot')) {
+                if ($saved.ContainsKey($key) -and $saved[$key]) { $saved[$key] = Get-GtaViFullPath ([string]$saved[$key]) }
+            }
+            if (($saved.ContainsKey('resolution') -and $saved.resolution -notin @('1920x1080','2560x1440','3840x2160')) -or
+                ($saved.ContainsKey('frameRate') -and ([int]$saved.frameRate -lt 30 -or [int]$saved.frameRate -gt 240)) -or
+                ($saved.ContainsKey('console') -and $saved.console -notin @('series-s','series-x'))) { throw 'Unsupported saved display settings.' }
         }
-        catch { throw 'Local settings could not be read. Inspect settings.json in the local GTA-VI-Setup application-data folder.' }
+        catch {
+            $saved = @{}
+            if (-not $legacy -and -not $GamePath) {
+                throw 'Tequila settings could not be read. Inspect tequila-settings.json in the local GTA-VI-Setup folder, or supply an explicit complete -GamePath to create valid settings.'
+            }
+            Write-Warning 'Unreadable saved settings were ignored. Existing files were left unchanged; supplied options or defaults will be used.'
+        }
     }
     if (-not $GamePath -and $saved.ContainsKey('gamePath')) { $GamePath = [string]$saved.gamePath }
     if (-not $InstallRoot) {
         if ($saved.ContainsKey('installRoot')) { $InstallRoot = [string]$saved.installRoot }
-        else { $InstallRoot = Join-Path (Get-GtaViStateRoot) ('versions/' + $Manifest.version) }
+        else { $InstallRoot = Join-Path (Get-GtaViStateRoot) ('versions/tequila/' + $Manifest.version) }
     }
     if (-not $Resolution) { $Resolution = $(if ($saved.ContainsKey('resolution')) { [string]$saved.resolution } else { '2560x1440' }) }
     if (-not $FrameRate) { $FrameRate = $(if ($saved.ContainsKey('frameRate')) { [int]$saved.frameRate } else { 60 }) }
@@ -408,7 +492,7 @@ function Save-GtaViConfiguration {
     $root = Get-GtaViStateRoot
     Assert-GtaViNoReparsePath $root
     [void][IO.Directory]::CreateDirectory($root)
-    $path = Join-Path $root 'settings.json'
+    $path = Join-Path $root 'tequila-settings.json'
     Assert-GtaViNoReparsePath $path
     $temporary = Join-Path $root ('.settings-' + [Guid]::NewGuid().ToString('N') + '.json')
     try {
@@ -428,9 +512,117 @@ function Invoke-GtaViRuntimes {
         & (Join-Path $InstallRoot 'scripts/get-runtimes.ps1') -Components D3D12,DLSS,Streamline,SDL3
     }
     catch {
-        throw ('Dependency setup stopped: ' + $_.Exception.Message + ' If Windows blocks scripts, use the upstream VODKA launcher System > Runtimes. This toolkit does not change execution policy.')
+        throw ('Dependency setup stopped: ' + $_.Exception.Message + ' If Windows blocks scripts, use the upstream Tequila launcher System > Runtimes. This toolkit does not change execution policy.')
     }
     finally { Pop-Location }
+}
+
+function Get-GtaViRequiredRuntimeFiles {
+    # Complete DLL inventory for the four explicitly selected components in the
+    # pinned helper. Streamline's interposer alone is not a complete runtime.
+    return @(
+        'D3D12/D3D12Core.dll', 'dlss/nvngx_dlss.dll',
+        'streamline/sl.interposer.dll', 'streamline/sl.common.dll',
+        'streamline/sl.dlss_g.dll', 'streamline/sl.reflex.dll',
+        'streamline/sl.pcl.dll', 'streamline/nvngx_dlssg.dll', 'SDL3.dll'
+    )
+}
+
+function Assert-GtaViRuntimeFiles {
+    param([string]$InstallRoot)
+    foreach ($relative in (Get-GtaViRequiredRuntimeFiles)) {
+        if (-not (Test-Path -LiteralPath (Join-Path $InstallRoot $relative) -PathType Leaf)) {
+            throw "Missing dependency: $relative. Run the Runtimes action first."
+        }
+    }
+}
+
+function Get-GtaViVisualCppManifest {
+    param([string]$RepositoryRoot)
+    $manifest = Get-Content -LiteralPath (Join-Path $RepositoryRoot 'config/vcredist.json') -Raw | ConvertFrom-Json
+    $version = $null; $minimum = $null
+    if ($manifest.schemaVersion -ne 1 -or $manifest.project -cne 'Microsoft.VCRedist.2015+.x64' -or
+        -not [Version]::TryParse([string]$manifest.version, [ref]$version) -or
+        -not [Version]::TryParse([string]$manifest.minimumVersion, [ref]$minimum) -or
+        $version.Major -ne 14 -or $minimum.Major -ne 14 -or $minimum -gt $version -or
+        $manifest.installer.sha256 -notmatch '^[a-fA-F0-9]{64}$' -or
+        [long]$manifest.installer.sizeBytes -le 0 -or [long]$manifest.installer.sizeBytes -gt 67108864 -or
+        $manifest.installer.signer -cne 'Microsoft Corporation') {
+        throw 'The Visual C++ prerequisite manifest is invalid.'
+    }
+    $uri = [uri]$manifest.installer.url
+    if (-not (Test-GtaViDownloadUri $uri) -or $uri.DnsSafeHost -cne 'download.visualstudio.microsoft.com' -or
+        $uri.AbsolutePath -notmatch '^/download/pr/[a-fA-F0-9-]+/[a-fA-F0-9]+/VC_redist\.x64\.exe$' -or
+        -not [string]::IsNullOrEmpty($uri.Query)) {
+        throw 'The Visual C++ installer must use the pinned Microsoft HTTPS download URL.'
+    }
+    return $manifest
+}
+
+function Get-GtaViVisualCppVersion {
+    $base = $null; $key = $null
+    try {
+        $base = [Microsoft.Win32.RegistryKey]::OpenBaseKey([Microsoft.Win32.RegistryHive]::LocalMachine, [Microsoft.Win32.RegistryView]::Registry64)
+        $key = $base.OpenSubKey('SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\x64', $false)
+        if ($null -eq $key -or [int]$key.GetValue('Installed', 0) -ne 1) { return $null }
+        $version = $null
+        $raw = ([string]$key.GetValue('Version', '')).TrimStart([char[]]'vV')
+        if ([Version]::TryParse($raw, [ref]$version)) { return $version }
+        return $null
+    }
+    finally {
+        if ($null -ne $key) { $key.Dispose() }
+        if ($null -ne $base) { $base.Dispose() }
+    }
+}
+
+function Assert-GtaViVisualCppInstaller {
+    param([string]$Path, $Manifest)
+    Assert-GtaViNoReparsePath $Path
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf) -or
+        (Get-Item -LiteralPath $Path -Force).Length -ne [long]$Manifest.installer.sizeBytes -or
+        -not (Test-GtaViChecksum $Path $Manifest.installer.sha256)) {
+        throw 'The Visual C++ installer does not match the pinned Microsoft package. It was not executed.'
+    }
+    $signature = Get-AuthenticodeSignature -LiteralPath $Path -ErrorAction Stop
+    if ([string]$signature.Status -cne 'Valid' -or $null -eq $signature.SignerCertificate -or
+        $signature.SignerCertificate.GetNameInfo([Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false) -cne $Manifest.installer.signer) {
+        throw 'The Visual C++ installer does not have a valid Microsoft Authenticode signature. It was not executed.'
+    }
+}
+
+function Install-GtaViVisualCppRuntime {
+    param([string]$RepositoryRoot)
+    $manifest = Get-GtaViVisualCppManifest $RepositoryRoot
+    $minimum = [Version]$manifest.minimumVersion
+    $installed = Get-GtaViVisualCppVersion
+    if ($null -ne $installed -and $installed -ge $minimum) { return }
+    $root = Join-Path (Get-GtaViStateRoot) 'prerequisites'
+    Assert-GtaViNoReparsePath $root
+    [void][IO.Directory]::CreateDirectory($root)
+    $installer = Join-Path $root ('vc-redist-x64-' + $manifest.version + '.exe')
+    Assert-GtaViNoReparsePath $installer
+    if (-not (Test-Path -LiteralPath $installer)) {
+        $temporary = Join-Path $root ('.vcredist-' + [guid]::NewGuid().ToString('N') + '.exe')
+        try {
+            Write-Host 'Downloading the Microsoft Visual C++ x64 prerequisite...'
+            Receive-GtaViPinnedFile -Uri $manifest.installer.url -Destination $temporary -ExpectedSha256 $manifest.installer.sha256 -ExpectedSize $manifest.installer.sizeBytes -MaximumSize 67108864
+            Assert-GtaViVisualCppInstaller -Path $temporary -Manifest $manifest
+            [IO.File]::Move($temporary, $installer)
+        }
+        finally { if (Test-Path -LiteralPath $temporary) { Remove-Item -LiteralPath $temporary -Force } }
+    }
+    Assert-GtaViVisualCppInstaller -Path $installer -Manifest $manifest
+    Write-Host 'Installing Microsoft Visual C++ x64. Windows may ask you to approve the Microsoft installer. Keep this window open.'
+    $process = Start-Process -FilePath $installer -ArgumentList @('/install','/passive','/norestart') -Wait -PassThru -ErrorAction Stop
+    if ($process.ExitCode -eq 3010) {
+        throw 'Microsoft Visual C++ requires a Windows restart. Restart the PC yourself, then run Start-GTA-VI.cmd again. Setup did not restart Windows or launch the game.'
+    }
+    if ($process.ExitCode -ne 0) { throw ('Microsoft Visual C++ installation stopped with exit code ' + $process.ExitCode + '. The game was not launched.') }
+    $installed = Get-GtaViVisualCppVersion
+    if ($null -eq $installed -or $installed -lt $minimum) {
+        throw 'Microsoft Visual C++ installation ended without the required x64 runtime being registered. Restart Windows and run setup again, or inspect the Microsoft installer result.'
+    }
 }
 
 function Invoke-GtaViProcess {
@@ -446,7 +638,7 @@ function Invoke-GtaViProcess {
         $locationPushed = $true
         $nativeArguments = @($Plan.Arguments)
         & $Plan.Executable @nativeArguments
-        if ($LASTEXITCODE -ne 0) { throw "VODKA exited with code $LASTEXITCODE. Keep the console error text for troubleshooting." }
+        if ($LASTEXITCODE -ne 0) { throw "Tequila exited with code $LASTEXITCODE. Keep the console error text for troubleshooting." }
     }
     finally {
         if ($locationPushed) { Pop-Location }
@@ -575,14 +767,31 @@ function Copy-GtaViGameExecutable {
 
 function Get-GtaViPendingDownload {
     param($Inputs)
-    $path = Join-Path (Get-GtaViStateRoot) 'pending-download.json'
+    $path = Join-Path (Get-GtaViStateRoot) 'tequila-pending-download.json'
+    $legacy = $false
+    if (-not (Test-Path -LiteralPath $path)) {
+        if (Test-Path -LiteralPath (Join-Path (Get-GtaViStateRoot) 'tequila-settings.json') -PathType Leaf) { return $null }
+        # Legacy transfer paths can be reused, but the old pending record belongs
+        # to the Vodka release and must never be updated or removed here.
+        $path = Join-Path (Get-GtaViStateRoot) 'pending-download.json'
+        $legacy = $true
+    }
     if (-not (Test-Path -LiteralPath $path)) { return $null }
-    Assert-GtaViNoReparsePath $path
-    $pending = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
-    if ($pending.schemaVersion -ne 1 -or $pending.torrentSha256 -cne $Inputs.torrent.sha256 -or
-        [string]::IsNullOrWhiteSpace($pending.downloadRoot) -or [string]::IsNullOrWhiteSpace($pending.torrentPath) -or
-        [string]::IsNullOrWhiteSpace($pending.executablePath)) { throw 'The pending download settings are invalid. Inspect pending-download.json in the local GTA-VI-Setup folder.' }
-    return $pending
+    try {
+        Assert-GtaViNoReparsePath $path
+        $pending = Get-Content -LiteralPath $path -Raw | ConvertFrom-Json
+        if ($pending.schemaVersion -ne 1 -or $pending.torrentSha256 -cne $Inputs.torrent.sha256 -or
+            [string]::IsNullOrWhiteSpace($pending.downloadRoot) -or [string]::IsNullOrWhiteSpace($pending.torrentPath) -or
+            [string]::IsNullOrWhiteSpace($pending.executablePath)) { throw 'Invalid pending download record.' }
+        return $pending
+    }
+    catch {
+        if ($legacy) {
+            Write-Warning 'The legacy pending download could not be reused. Its record and partial files were left unchanged.'
+            return $null
+        }
+        throw 'The pending download settings are invalid. Inspect tequila-pending-download.json in the local GTA-VI-Setup folder, or supply an explicit complete -GamePath.'
+    }
 }
 
 function Save-GtaViPendingDownload {
@@ -590,7 +799,7 @@ function Save-GtaViPendingDownload {
     $root = Get-GtaViStateRoot
     Assert-GtaViNoReparsePath $root
     [void][IO.Directory]::CreateDirectory($root)
-    $path = Join-Path $root 'pending-download.json'
+    $path = Join-Path $root 'tequila-pending-download.json'
     Assert-GtaViNoReparsePath $path
     $temporary = Join-Path $root ('.pending-' + [guid]::NewGuid().ToString('N') + '.json')
     try {
@@ -626,12 +835,12 @@ function Invoke-GtaViAutomaticStart {
             Action = 'Start'; DryRun = $true; GamePath = $Configuration.gamePath; DownloadRoot = $DownloadRoot
             TorrentPath = Get-GtaViFullPath $TorrentPath; ExecutablePath = Get-GtaViFullPath $ExecutablePath
             DownloadBytes = [long]$inputs.downloadBytes; UpstreamVersion = $Manifest.version
-            Stages = @('Use an existing complete configured game folder, or verify supplied inputs and download the data','Prepare VODKA and missing runtimes','Save configuration','Launch')
+            Stages = @('Use an existing complete configured game folder, or verify supplied inputs and download the data','Prepare Tequila and missing runtimes','Save configuration','Launch')
             Effects = 'Plan only: no downloads, file writes, dependency execution or game launch.'
         } | ConvertTo-Json -Depth 6
         return
     }
-    Assert-GtaViWindows
+    Assert-GtaViWindows -RequireGraphics
     Write-Host "`nGTA VI | Automatic Setup`n"
     $ready = $false
     if ($Configuration.gamePath -and -not $downloadRequested) {
@@ -657,10 +866,11 @@ function Invoke-GtaViAutomaticStart {
         if ($torrent.TotalBytes -ne [long]$inputs.downloadBytes -or @($torrent.Files).Count -ne [int]$inputs.fileCount) {
             throw 'The download descriptor does not match the expected data inventory.'
         }
+        Save-GtaViPendingDownload -DownloadRoot $DownloadRoot -TorrentPath $TorrentPath -ExecutablePath $ExecutablePath -TorrentSha256 $inputs.torrent.sha256
+        Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot
         Write-Host ('[1/4] Downloading {0:N2} GB. Destination: {1}' -f ($torrent.TotalBytes / 1000000000.0), $DownloadRoot)
         Write-Host 'The console shows live speed and remaining time. Press Ctrl+C once to stop, then run this CMD again to resume.'
         Write-Host 'At a sustained 100 Mbps, the data transfer alone takes approximately 5 hours; available peers determine actual speed.'
-        Save-GtaViPendingDownload -DownloadRoot $DownloadRoot -TorrentPath $TorrentPath -ExecutablePath $ExecutablePath -TorrentSha256 $inputs.torrent.sha256
         $downloader = Install-GtaViDownloader -RepositoryRoot $RepositoryRoot
         $Configuration.gamePath = Invoke-GtaViDataDownload -RepositoryRoot $RepositoryRoot -TorrentPath $TorrentPath -DownloadRoot $DownloadRoot -DownloaderPath $downloader
         Copy-GtaViGameExecutable -Source $ExecutablePath -GamePath $Configuration.gamePath -Entry $inputs.executable
@@ -669,17 +879,19 @@ function Invoke-GtaViAutomaticStart {
     Assert-GtaViSeparatedPaths -GamePath $Configuration.gamePath -InstallRoot $Configuration.installRoot -RepositoryRoot $RepositoryRoot
     $result = Test-GtaViGame -GamePath $Configuration.gamePath -RepositoryRoot $RepositoryRoot
     if (-not $result.Ready) { Write-GtaViCheck $result; throw 'The completed folder did not pass the required file checks.' }
-    Write-Host '[2/4] Preparing VODKA and required runtimes...'
+    Write-Host '[2/4] Preparing Tequila and required runtimes...'
+    if ($ready) { Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot }
     Install-GtaViRuntime $Configuration.installRoot $Manifest $RepositoryRoot
-    $missing = @('D3D12/D3D12Core.dll','dlss/nvngx_dlss.dll','streamline/sl.interposer.dll','SDL3.dll') |
+    $missing = Get-GtaViRequiredRuntimeFiles |
         Where-Object { -not (Test-Path -LiteralPath (Join-Path $Configuration.installRoot $_) -PathType Leaf) }
     if (@($missing).Count -gt 0) { Invoke-GtaViRuntimes $Configuration.installRoot $Manifest }
+    Assert-GtaViRuntimeFiles $Configuration.installRoot
     Write-Host '[3/4] Saving the game folder and display settings...'
     Save-GtaViConfiguration $Configuration
     Write-Host ('Game folder: ' + $Configuration.gamePath)
-    Write-Host ('Saved settings: ' + (Join-Path (Get-GtaViStateRoot) 'settings.json'))
+    Write-Host ('Saved settings: ' + (Join-Path (Get-GtaViStateRoot) 'tequila-settings.json'))
     if (-not $ready) {
-        $pendingPath = Join-Path (Get-GtaViStateRoot) 'pending-download.json'
+        $pendingPath = Join-Path (Get-GtaViStateRoot) 'tequila-pending-download.json'
         if (Test-Path -LiteralPath $pendingPath) {
             Assert-GtaViNoReparsePath $pendingPath
             Remove-Item -LiteralPath $pendingPath -Force
@@ -721,10 +933,10 @@ function Invoke-GtaViAction {
         if ($DryRun) { [pscustomobject]@{ Action = 'Menu'; DryRun = $true; Effects = 'No menu, network, file writes or program launch.' }; return }
         Write-Host "`nGTA VI | Windows Setup`nSetup, configuration and launch.`n"
         Write-Host '0  Download, set up and launch automatically'
-        Write-Host '1  Set up VODKA and dependencies'
+        Write-Host '1  Set up Tequila and dependencies'
         Write-Host '2  Check your game folder'
         Write-Host '3  Launch the game'
-        Write-Host '4  Open the VODKA launcher'
+        Write-Host '4  Open the Tequila launcher'
         Write-Host '5  Configure paths and display settings'
         Write-Host '6  Show redacted diagnostics'
         Write-Host 'Q  Quit'
@@ -736,7 +948,7 @@ function Invoke-GtaViAction {
         if ($Action -eq 'Configure') {
             $answer = Read-Host "Game folder [$($config.gamePath)]"
             if (-not [string]::IsNullOrWhiteSpace($answer)) { $config.gamePath = Get-GtaViFullPath $answer }
-            $answer = Read-Host "VODKA installation folder [$($config.installRoot)]"
+            $answer = Read-Host "Tequila installation folder [$($config.installRoot)]"
             if (-not [string]::IsNullOrWhiteSpace($answer)) { $config.installRoot = Get-GtaViFullPath $answer }
             $answer = Read-Host "Resolution: 1920x1080, 2560x1440 or 3840x2160 [$($config.resolution)]"
             if (-not [string]::IsNullOrWhiteSpace($answer)) {
@@ -778,7 +990,9 @@ function Invoke-GtaViAction {
         } | ConvertTo-Json -Depth 8
         return
     }
-    if ($Action -in @('Install','Runtimes','Configure','Launch','Launcher','Setup')) { Assert-GtaViWindows }
+    if ($Action -in @('Install','Runtimes','Configure','Launch','Launcher','Setup')) {
+        Assert-GtaViWindows -RequireGraphics:($Action -in @('Launch','Setup'))
+    }
     if ($Action -in @('Check','Configure','Launch','Setup') -and -not $config.gamePath) {
         throw 'Provide -GamePath with the full game folder, or run the menu to configure it.'
     }
@@ -789,7 +1003,12 @@ function Invoke-GtaViAction {
             if (-not $result.Ready) { throw 'The basic game-folder checks failed.' }
         }
         'Install' { Install-GtaViRuntime $config.installRoot $manifest $RepositoryRoot }
-        'Runtimes' { Invoke-GtaViRuntimes $config.installRoot $manifest }
+        'Runtimes' {
+            Assert-GtaViInstallation $config.installRoot $manifest
+            Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot
+            Invoke-GtaViRuntimes $config.installRoot $manifest
+            Assert-GtaViRuntimeFiles $config.installRoot
+        }
         'Configure' {
             $result = Test-GtaViGame -GamePath $config.gamePath -RepositoryRoot $RepositoryRoot
             Write-GtaViCheck $result
@@ -802,7 +1021,9 @@ function Invoke-GtaViAction {
             Write-GtaViCheck $result
             if (-not $result.Ready) { throw 'Supply the complete game folder before setup.' }
             Install-GtaViRuntime $config.installRoot $manifest $RepositoryRoot
+            Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot
             Invoke-GtaViRuntimes $config.installRoot $manifest
+            Assert-GtaViRuntimeFiles $config.installRoot
             Save-GtaViConfiguration $config
             Write-Host 'Setup finished. Run .\GTA-VI.ps1 -Action Launch when you are ready to start.'
         }
@@ -810,16 +1031,17 @@ function Invoke-GtaViAction {
             $result = Test-GtaViGame -GamePath $config.gamePath -RepositoryRoot $RepositoryRoot
             if (-not $result.Ready) { Write-GtaViCheck $result; throw 'The game folder is incomplete.' }
             Assert-GtaViInstallation $config.installRoot $manifest
-            foreach ($relative in @('D3D12/D3D12Core.dll','dlss/nvngx_dlss.dll','streamline/sl.interposer.dll','SDL3.dll')) {
-                if (-not (Test-Path -LiteralPath (Join-Path $config.installRoot $relative) -PathType Leaf)) { throw "Missing dependency: $relative. Run the Runtimes action first." }
-            }
+            Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot
+            Assert-GtaViRuntimeFiles $config.installRoot
             $plan = Get-GtaViLaunchPlan -GamePath $config.gamePath -InstallRoot $config.installRoot -Resolution $config.resolution -FrameRate $config.frameRate -Console $config.console
-            Write-Host "Starting VODKA with $($config.resolution), a $($config.frameRate) FPS cap and $($config.console)."
+            Write-Host "Starting Tequila with $($config.resolution), a $($config.frameRate) FPS cap and $($config.console)."
             Invoke-GtaViProcess $plan
         }
         'Launcher' {
             Assert-GtaViInstallation $config.installRoot $manifest
-            $plan = [pscustomobject]@{ Executable=(Join-Path $config.installRoot 'vodka-launcher.exe'); Arguments=@(); WorkingDirectory=$config.installRoot; Environment=@{} }
+            Install-GtaViVisualCppRuntime -RepositoryRoot $RepositoryRoot
+            $environment = Get-GtaViRuntimeEnvironment -InstallRoot $config.installRoot -GamePath $config.gamePath -Resolution $config.resolution -FrameRate $config.frameRate
+            $plan = [pscustomobject]@{ Executable=(Join-Path $config.installRoot 'tequila-launcher.exe'); Arguments=@(); WorkingDirectory=$config.installRoot; Environment=$environment }
             Invoke-GtaViProcess $plan
         }
         'Doctor' {

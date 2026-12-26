@@ -1,51 +1,48 @@
 # Licensing explained
 
-## What the MIT license covers here
+## Original toolkit: MIT
 
-The original setup scripts, tests and documentation written for this repository are provided under the [MIT License](../LICENSE), with the copyright notice `Copyright (c) 2026 PyroOurson`.
+The original setup scripts, tests and documentation use the [MIT License](../LICENSE), with `Copyright (c) 2026 PyroOurson`. MIT permits use, modification and distribution of the covered work subject to preserving its notice and permission text, and includes warranty/liability disclaimers. Read the license for its complete terms.
 
-MIT is a permissive software license. It allows others to use, modify and distribute the covered work, including commercially, subject to preserving the copyright and permission notice. It also includes a warranty and liability disclaimer. Read the actual license for its complete terms.
+Applying MIT to work you have the right to license does not require purchasing a license. Include the license text and correct copyright notice. See [GitHub's MIT guidance](https://choosealicense.com/licenses/mit/) and [repository licensing documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository).
 
-To apply MIT to work you have the right to license, include the license text and the appropriate copyright notice. No purchase or application is required. GitHub's [MIT license guidance](https://choosealicense.com/licenses/mit/) and [repository licensing documentation](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/licensing-a-repository) explain the process.
+## Component scope
 
-## License scope
-
-| Material | Applicable source of rights and terms |
+| Material | Applicable terms |
 | --- | --- |
-| Original scripts and documentation in this repository | This repository's MIT license |
-| Included VODKA code in `third_party/vodka-v0.8.1-source.zip` and the release under `bundled/` | VODKA's GPL-3.0-or-later declaration and preserved component notices |
-| aria2 client downloaded directly during setup | GPL-2.0-or-later and its preserved component notices |
-| Microsoft, NVIDIA, SDL and other runtime components | Their respective publisher licenses |
-| GTA VI executable, data, artwork, music and other assets | The relevant proprietary rights and user terms |
-| Project and product names and logos | Their respective trademark rights |
+| Original toolkit scripts, tests and guides | Repository MIT license |
+| Tequila source and prebuilt Windows package | GPL-3.0-or-later and preserved component notices |
+| aria2 downloaded from upstream | GPL-2.0-or-later and its component notices |
+| Microsoft Visual C++, Direct3D and WebView2 | Microsoft's respective component terms |
+| NVIDIA DLSS and Streamline | Their published component terms |
+| SDL3 | Its license and accompanying notices |
+| Game executable, data, artwork, music and other assets | Applicable proprietary rights and user terms |
+| Product names and logos | Their respective trademark rights |
 
-Each component retains its applicable license. Redistribution must preserve the rights and notices associated with that component.
+The root license covers the original toolkit. It does not relicense other software or game content bundled with or obtained through it.
 
-## The included VODKA snapshot and release
+## Tequila binary and matching source
 
-VODKA declares `GPL-3.0-or-later` in its upstream workspace and includes the [GNU GPL text](../third_party/VODKA-LICENSE.txt). This repository preserves that license and the other notices shipped by upstream. Its full implementation is kept in `third_party/vodka-v0.8.1-source.zip`, separate from this project's original MIT helper code. The helper installs the prebuilt package to a separate local directory and invokes its documented interfaces.
+The [tagged Tequila README](https://github.com/recompdev/tequila/blob/v0.7.1/README.md) declares **GPL-3.0-or-later**. The [included GPL text](../third_party/TEQUILA-LICENSE.txt), original license and upstream attribution are preserved. Its implementation remains in the separate source and binary archives, rather than being copied into the original MIT helper code.
 
-The bundled Windows release is paired with the complete same-tag source ZIP, including the upstream build files and dependency lockfile. [UPSTREAM.md](UPSTREAM.md) records the exact commit and hashes. Extracting the source ZIP produces all 1,399 files from that Git commit, including all required source files. The original upstream license and component notices remain inside the archive, with an additional readable GPL copy beside it. Compiling requires the upstream build toolchains and registry dependencies.
+The Windows binary is paired with `third_party/tequila-v0.7.1-source.zip`, containing the matching source snapshot, build files and lockfiles. [UPSTREAM.md](UPSTREAM.md) records its exact commit and fingerprints. Extract the source archive for inspection or source development. Building still requires the upstream toolchain and dependencies.
 
-The GPL's source and notice requirements apply when distributing its binaries. The complete source archive is supplied in the same repository download at no additional charge. Keep that matching source, its license files and its source-access information available with a redistributed package, including GitHub releases. Document changes to GPL code and follow the license conditions for the chosen distribution method.
+The matching source is supplied beside the binary at no additional charge. Preserve the source-access information and all applicable notices when redistributing the package. [GNU GPL v3, section 6](https://www.gnu.org/licenses/gpl-3.0.html#section6) explains corresponding-source requirements for object-code distribution. Changes to GPL code must be documented and distributed under the applicable license conditions.
 
-Retain the notices supplied with optional components installed by upstream helpers and follow their terms.
+Tequila's [ATTRIBUTION.md](https://github.com/recompdev/tequila/blob/v0.7.1/ATTRIBUTION.md) credits VODKA, larp-more-better and the other upstream projects and contributors. Preserve that complete attribution when redistributing its archives.
 
-## Packaged inputs and game data
+## Supplied inputs and downloaded data
 
-The full Windows release includes the game executable and torrent descriptor supplied by the project owner. `config/game-inputs.json` records their sizes and fingerprints. The approximately 223.88 GB data payload is downloaded separately into the user's managed game folder. The source repository keeps these game inputs outside Git.
+The named full release includes the executable and torrent descriptor supplied by the project owner. `config/game-inputs.json` identifies their exact sizes and fingerprints. The 223.88 GB payload is downloaded into the user's managed game folder; these inputs and the payload are outside the source Git tree.
 
-The MIT license applies to the original setup code and documentation. It grants no license to the game executable, downloaded data or other proprietary game content. Those materials retain their applicable rights and user terms.
+The toolkit's MIT license grants no license to the game executable, downloaded content or other proprietary assets. Their existing rights and user terms continue to apply.
 
-## Automatically downloaded client
+## Components downloaded during setup
 
-Setup retrieves aria2 directly from its upstream release and preserves the complete package, license and component notices in the local installation. Its client binary is not redistributed inside this project's source or release archive. See [DOWNLOADER.md](DOWNLOADER.md) for the exact package and matching source references.
+aria2 is obtained directly from its pinned upstream release. Its full package and notices are preserved in the local tool installation. See [DOWNLOADER.md](DOWNLOADER.md) for package and source references.
 
-## Product names
+The selected Microsoft, NVIDIA and SDL components retain their publisher licenses and accompanying files. Installing a vendor component does not convert it into MIT- or GPL-licensed software. Preserve those notices in local installations and any permitted redistributions.
 
-“GTA VI” describes the toolkit's intended setup context. Product names and logos retain their respective trademark rights. Preserve the project scope and author attribution when modifying or redistributing the toolkit.
+## Maintainer responsibilities
 
-## Maintainer checklist for a new component
-
-Before adding third-party material, record its source, exact version, license and redistribution terms. Determine whether it will be included in the repository or installed separately. Preserve the required notices with every committed file or release asset.
-
+Record the source, exact version, license and distribution terms before adding a component. Keep the original toolkit and third-party licensing scope explicit. Preserve matching source and required notices with binary releases, including the archived [v0.3.0 Vodka package](https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0).

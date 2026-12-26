@@ -1,63 +1,78 @@
 # Publish the complete setup package
 
-This page is for the repository owner. Users can follow [INSTALLATION.md](INSTALLATION.md).
+This guide is for maintainers. Users should follow [INSTALLATION.md](INSTALLATION.md).
 
-## Repository and release identity
+## Release identity
 
-| Item | Current value |
+| Item | Value |
 | --- | --- |
 | Repository | `PyroOurson/GTA-VI` |
-| Display title | GTA VI |
 | About description | `Windows GTA-VI Porting` |
-| Release title | GTA VI Windows Setup |
-| Main downloadable asset | `GTA_VI_Windows_Setup.zip` |
+| Toolkit release | v0.4.0 |
+| Release title | GTA VI Windows Setup \| Tequila |
+| Runtime | Tequila v0.7.1, Classic |
+| Main asset | `GTA_VI_Windows_Setup.zip` |
+| Companion checksum | `GTA_VI_Windows_Setup_SHA256SUMS.txt` |
+| Preserved release | v0.3.0, Vodka |
 
-Keep the About description exactly as shown. Present the release as a complete standalone setup package with its contents, requirements and startup instructions.
+Keep the About description unchanged. The release presentation should explain the current package, requirements, startup steps and validation scope. Do not add a previous-version change log to the public release body.
 
-## Source repository and full package
+## Prepare the package
 
-The source repository contains the toolkit, documentation, tests, pinned manifests, bundled VODKA release and its matching source archive. The supplied executable and torrent descriptor are release-packaging inputs and stay outside Git.
-
-The full release asset includes those supplied inputs in addition to the source package. The 223.88 GB data payload is downloaded when Start runs; it is not stored inside the release ZIP. aria2 is fetched automatically from its pinned official release rather than redistributed in this package. See [DOWNLOADER.md](DOWNLOADER.md) for its provenance.
-
-## Prepare the release asset
-
-Create a clean staging copy of the reviewed project. Keep the directory structure intact and include:
+Create a clean staging copy of the reviewed source commit. Include:
 
 | Path | Required content |
 | --- | --- |
-| `START-HERE.txt` | A short, standalone guide for users opening the extracted ZIP |
-| `Start-GTA-VI.cmd` and `GTA-VI.ps1` | Automatic Start entry point and advanced CLI |
-| `scripts/` and `config/` | Setup, download handling and pinned manifests |
-| `inputs/game_scarlett_master.exe` | The supplied executable matching `config/game-inputs.json` |
-| `inputs/game-data.torrent` | The supplied torrent matching the same manifest |
-| `bundled/` | The exact VODKA Windows ZIP and published checksum document |
-| `third_party/` | The complete VODKA source ZIP, GPL text and provenance |
-| `docs/`, `tests/` and `.github/` | Current guides, validation and repository maintenance files |
-| Root license and notice files | The original toolkit's MIT license and separate material notices |
+| `START-HERE.txt` | Short standalone instructions |
+| `Start-GTA-VI.cmd`, `GTA-VI.ps1` | Automatic Start entry and advanced CLI |
+| `scripts/`, `config/` | Setup/download helpers and reviewed manifests |
+| `inputs/game_scarlett_master.exe` | Owner-supplied executable matching its manifest |
+| `inputs/game-data.torrent` | Owner-supplied torrent matching its manifest |
+| `bundled/` | Pinned Tequila Windows ZIP and checksum document |
+| `third_party/` | Matching Tequila source, GPL and attribution/provenance materials |
+| `docs/`, `tests/`, `.github/` | Current documentation and repository validation files |
+| Root license and notice files | Original toolkit MIT terms and component notices |
 
-Check input sizes and fingerprints against the manifest before adding them to staging. Preserve the supplied files and upstream archives byte-for-byte. Keep completed game downloads, partial-transfer state, local settings, saves, caches, logs and `.git` out of the release asset.
+The source repository excludes the two release-only game inputs. The named full release ZIP adds them during staging. It does not contain the 223.88 GB data payload or an installed aria2 client. Additional selected dependencies are prepared during setup.
 
-Package the staging folder as `GTA_VI_Windows_Setup.zip`. Extraction must leave `Start-GTA-VI.cmd` beside `inputs`, `bundled`, `config` and `scripts`, so its relative paths work without editing.
+Check the input sizes and fingerprints before staging. Preserve upstream archives and the supplied input pair byte-for-byte. Exclude `.git`, completed game downloads, partial transfer state, settings, saves, caches, logs and inspection artifacts.
 
-## Validate the package
+Package the staging root as `GTA_VI_Windows_Setup.zip`. Extraction should leave a `GTA-VI` directory containing the CMD beside `inputs`, `bundled`, `config` and `scripts`. Relative paths must work without edits.
 
-Run the applicable tests listed in the current workflow and [validation record](VALIDATION.md), including download-helper and Start behavior. Record the environment and actual results. Use dry-run and synthetic fixtures for checks that should not transfer the game or execute its code.
+## Prepare upstream files on the feature branch
 
-Check the release ZIP's file list and extraction layout. Confirm that the supplied inputs, all current scripts, VODKA's binary package, matching source and required notices are present. Record the final archive size and SHA-256 value.
+The maintainer helper `scripts/Prepare-Bundle.py` obtains the exact pinned upstream archives and matching source from their primary URLs and verifies them before adding them to the branch. `.github/workflows/prepare-tequila.yml` provides the bounded preparation path on the `tequila-windows` feature branch.
 
-The GitHub workflow runs manually. Link only to a real passing run for the relevant tested code, and keep the validation scope explicit.
+When using that workflow, upload the reviewed small source files first and enable its trigger last. Inspect the resulting source commit and bundle contents before publishing. Its preparation sequence is intended to run Windows PowerShell 5.1 and PowerShell 7 fixture checks against the resulting commit and verify selected official runtime DLL downloads, hashes and signatures. It must not execute the game, the Tequila engine or vendor EXE installers as part of those checks.
 
-## Publish and check the download
+The ordinary `.github/workflows/validate.yml` remains a manual, read-only validation workflow. These workflow descriptions are maintainer instructions, not claims that a particular run has completed. Record actual run links and outcomes in the validation record only after checking them.
 
-Publish the source changes to `PyroOurson/GTA-VI` and create the current release from the reviewed source commit so GitHub's generated source archives match the code. Attach the complete ZIP, title the release `GTA VI Windows Setup`, and make its contents, the 223.88 GB download, double-click startup and automatic preparation/launch flow clear. The user-facing links follow the latest release rather than a fixed tag.
+## Validate before publishing
 
-The main download link is:
+Run the affected checks listed in the workflow and [VALIDATION.md](VALIDATION.md). Use synthetic fixtures for automatic tests. Record the real operating system and shell. Do not describe helper tests as a full Windows installation or gameplay test.
+
+Check archive integrity, file inventory and extraction layout. Verify every source file and supplied input included in staging. Confirm the binary/source pairing and preserved notices. Record the final ZIP size and SHA-256, then write the companion checksum file using the exact asset filename.
+
+Link a passing CI run only after it exists and confirms the intended code commit. A later documentation-only commit should be described accurately rather than silently presented as the tested code head.
+
+## Publish the new release
+
+Publish the reviewed source commit and create **v0.4.0** from it. Attach the complete ZIP and companion checksum. Use [RELEASE.md](../RELEASE.md) for the release presentation, after checking that its claims match the completed validation.
+
+The latest-user download link is:
 
 [GTA_VI_Windows_Setup.zip](https://github.com/PyroOurson/GTA-VI/releases/latest/download/GTA_VI_Windows_Setup.zip)
 
-Confirm that the published asset matches the intended filename, size and checksum. Verify the README's download link and the visible release instructions. GitHub's automatic source archives are development downloads and do not replace the complete asset containing `inputs/`.
+Confirm that GitHub reports the intended filenames, sizes and asset digests. Verify the visible release instructions, current README and downloadable layout.
 
-## Preserve attribution and source access
+## Preserve the Vodka release
 
-Keep the original toolkit's MIT license and the separate licenses and notices associated with the other materials. Preserve the complete matching VODKA source archive alongside its binary release in the downloadable package. The source remains available to recipients at no additional charge. Refer to [LICENSING.md](LICENSING.md), [UPSTREAM.md](UPSTREAM.md) and [AGENTS.md](../AGENTS.md) for the detailed scope and maintenance requirements.
+**Keep v0.3.0, its tag, source commit and both existing assets.** Its archived download link must be permanent:
+
+[Original Vodka package](https://github.com/PyroOurson/GTA-VI/releases/download/v0.3.0/GTA_VI_Windows_Setup.zip)
+
+If its release body currently links through `releases/latest/download`, correct that link to the exact v0.3.0 asset before marking Tequila latest. Otherwise the archived page's main link would lead to the new package. Do not replace the old asset's bytes or retarget its tag.
+
+## Source and attribution
+
+Preserve the original toolkit MIT license and Tequila's complete matching source, GPL and upstream component notices. Recipients must retain source access at no extra charge alongside the corresponding binary distribution. See [LICENSING.md](LICENSING.md), [UPSTREAM.md](UPSTREAM.md) and [AGENTS.md](../AGENTS.md).
