@@ -1,6 +1,7 @@
 # Validation record
 
-**Review date:** 26 December 2026  
+**Review date:** 26 December 2026
+
 **Package:** toolkit v0.4.0, Tequila v0.7.1, Classic launch path.
 
 ## Completed local checks
@@ -16,11 +17,22 @@
 
 These checks ran on Linux with PowerShell 7.7.1 and Python 3. They use synthetic fixtures and substitute the Windows, installer, download and launch boundaries. They do not execute Tequila, a vendor installer, aria2 or the game.
 
-## Windows validation
+## Completed Windows validation
 
-Windows verification for this release is pending. The maintainer preparation workflow tests the prepared source commit under Windows PowerShell 5.1 and PowerShell 7, including the native Windows allocated-size API against a synthetic file. It also verifies the selected official runtime downloads and the Microsoft Visual C++ installer's signature without executing the engine, game or vendor EXE installer.
+The [Windows validation run](https://github.com/PyroOurson/GTA-VI/actions/runs/51952998123) passed on 26 December 2026. Its [Windows job](https://github.com/PyroOurson/GTA-VI/actions/runs/51952998123/job/160629016007) checked out the prepared source commit **`304942ac969add88f156e401a8df5f087e6b4853`** and ran on Microsoft Windows Server 2025, GitHub image `windows-2025-vs2026`.
 
-A completed run, its exact tested commit and observed results must be recorded here before publication. A passing run for the preserved Vodka release is not evidence for this Tequila release.
+| Suite | Windows PowerShell 5.1 | PowerShell 7 |
+| --- | ---: | ---: |
+| Setup and prerequisites | 95 passed | 95 passed |
+| Download and resume | 70 passed | 70 passed |
+| Automatic start and migration | 31 passed | 31 passed |
+| Total per shell | 196 passed | 196 passed |
+
+The Python repository suite also passed all **12 checks**, giving **404 check executions** in total. This count includes the same PowerShell fixtures under two different shells. There were no failed or skipped checks in this Windows run. The download fixtures include the native Windows allocated-size API against a synthetic file.
+
+Two additional steps performed actual official dependency downloads. The reviewed helper prepared D3D12 Agility 1.620.2, NVIDIA DLSS 310.9.16, NVIDIA Streamline 2.14.16 and SDL3 3.4.20 in an isolated temporary directory, validating pinned hashes and applicable Microsoft/NVIDIA publisher signatures. The pinned Microsoft Visual C++ x64 installer also passed its size, SHA-256 and valid Microsoft Authenticode signature checks. Neither a downloaded DLL nor the installer EXE was executed.
+
+The run was triggered at `1a6653461345a68a57fcdcf343baa0c0c719d2c3`; its preparation job added the verified archives and emitted the tested commit above. A later merge and this documentation-only validation record retain the tested implementation. These results are Windows Server CI evidence, not a completed installation on every Windows 10/11 desktop.
 
 ## Package and source verification
 
