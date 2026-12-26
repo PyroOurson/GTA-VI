@@ -1,0 +1,28 @@
+{
+  "upstream": "https://github.com/recompdev/tequila",
+  "version": "v0.7.1",
+  "tagType": "commit",
+  "commit": "2dc2158901de419991d1d2c8ff8d1de4b51bab73",
+  "sourceArchiveUrl": "https://codeload.github.com/recompdev/tequila/zip/2dc2158901de419991d1d2c8ff8d1de4b51bab73",
+  "sourceArchiveSha256": "716e3aa7e0a4519702d5992947d3d37b3ff6db4a25ab8032cb27626ac1112f68",
+  "sourceFiles": 2797,
+  "sourceBytes": 124027641,
+  "verifiedGitBlobMatches": 2793,
+  "gitBlobLineEndingMatches": [
+    "scripts/mods/mods-all-off.cmd",
+    "scripts/mods/mods-all-on.cmd",
+    "scripts/mods/mods-list.cmd",
+    "scripts/mods/mods-open-folder.cmd"
+  ],
+  "lineEndingVerification": "These four archive entries contain CRLF. Their content matches the Git blob after CRLF-to-LF normalization. The archive remains unchanged.",
+  "gitSubmodules": [],
+  "gitLfsPointers": [],
+  "checkedAt": "2026-12-26",
+  "sourceArchivePath": "third_party/tequila-v0.7.1-source.zip",
+  "sourceArchiveBytes": 28090806,
+  "archiveRoot": "tequila-2dc2158901de419991d1d2c8ff8d1de4b51bab73/",
+  "licensePath": "third_party/TEQUILA-LICENSE.txt",
+  "attributionPath": "third_party/TEQUILA-ATTRIBUTION.md",
+  "sourceLicense": "GPL-3.0-or-later",
+  "legacyRelease": "https://github.com/PyroOurson/GTA-VI/releases/tag/v0.3.0"
+}
